@@ -19,6 +19,21 @@ export async function activatePayment(params: {
       return { ok: false as const, reason: "refunded" as const };
     }
 
+    // A payment that was really paid and then reached the end of its validity:
+    // a late webhook retry must not bring it back to life.
+    if (purchase.status === "expired" && purchase.paid_at) {
+      return {
+        ok: true as const,
+        justActivated: false,
+        purchaseId: purchase.purchase_id,
+      };
+    }
+
+    // Validity: one year from the day the payment is confirmed
+    const now = new Date();
+    const expiresAt = new Date(now);
+    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+
     // Only ONE caller can flip it to paid. That caller sends the email.
     const flipped = await tx.exam_purchases.updateMany({
       where: { purchase_id: purchase.purchase_id, status: { not: "paid" } },
@@ -26,7 +41,9 @@ export async function activatePayment(params: {
         status: "paid",
         razorpay_payment_id: params.paymentId,
         razorpay_signature: params.signature ?? null,
-        paid_at: new Date(),
+        paid_at: now,
+        updated_at: now,
+        expires_at: expiresAt,
       },
     });
 
@@ -68,10 +85,19 @@ export async function activatePayment(params: {
             name: `${student.first_name} ${student.last_name}`.trim(),
             item:
               purchase.purchase_type === "mock_package"
-                ? "Full Mock Package"
+                ? "Mock Exams"
                 : (purchase.exam?.exam_title ?? "Exam"),
             amount: String(purchase.amount),
             paymentId: purchase.razorpay_payment_id ?? params.paymentId,
+            validTill: (purchase.expires_at ?? new Date()).toLocaleDateString(
+              "en-IN",
+              {
+                timeZone: "Asia/Kolkata",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              },
+            ),
             paidOn: (purchase.paid_at ?? new Date()).toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",
               day: "numeric",

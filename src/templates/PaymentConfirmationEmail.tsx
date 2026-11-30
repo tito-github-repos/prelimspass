@@ -1,4 +1,3 @@
-//src\templates\PaymentConfirmationEmail.tsx
 import {
   Body,
   Container,
@@ -6,6 +5,7 @@ import {
   Heading,
   Hr,
   Html,
+  Link,
   Preview,
   Section,
   Text,
@@ -13,13 +13,17 @@ import {
 
 interface PaymentConfirmationEmailProps {
   name: string;
-  course: string; // exam title or package name
+  course: string; // practice exam name, or "Mock Exams" for the mock package
   amount: string; // e.g. "999"
   paymentId: string;
   paidOn: string;
+  validTill: string; // plan expiry date, e.g. "30 Nov 2027"
 }
 
 const GREEN = "#0f7a35";
+
+const SITE_URL = "https://prelimspass.com";
+const CONTACT_URL = "https://www.prelimspass.com/contacts";
 
 export default function PaymentConfirmationEmail({
   name,
@@ -27,11 +31,13 @@ export default function PaymentConfirmationEmail({
   amount,
   paymentId,
   paidOn,
+  validTill,
 }: PaymentConfirmationEmailProps) {
   return (
     <Html>
       <Head />
       <Preview>Payment successful - {course}</Preview>
+
       <Body style={body}>
         <Container style={container}>
           <Section style={header}>
@@ -42,17 +48,20 @@ export default function PaymentConfirmationEmail({
 
           <Section style={content}>
             <Heading style={title}>Payment Successful</Heading>
+
             <Text style={paragraph}>Hi {name || "there"},</Text>
+
             <Text style={paragraph}>
-              Thank you for your purchase. Your payment has been received and{" "}
-              <strong>{course}</strong> is now unlocked in your account.
+              Thank you for your purchase. Your payment has been received and
+              your access to <strong>{course}</strong> is now active until{" "}
+              <strong>{validTill}</strong>.
             </Text>
 
             <Section style={card}>
               <table width="100%" cellPadding={0} cellSpacing={0}>
                 <tbody>
                   <tr>
-                    <td style={label}>Item</td>
+                    <td style={label}>Exams</td>
                     <td style={value}>{course}</td>
                   </tr>
                   <tr>
@@ -67,6 +76,10 @@ export default function PaymentConfirmationEmail({
                     <td style={label}>Paid On</td>
                     <td style={value}>{paidOn}</td>
                   </tr>
+                  <tr>
+                    <td style={label}>Plan Validity Till</td>
+                    <td style={value}>{validTill}</td>
+                  </tr>
                 </tbody>
               </table>
             </Section>
@@ -77,14 +90,26 @@ export default function PaymentConfirmationEmail({
             </Text>
 
             <Hr style={hr} />
+
             <Text style={small}>
-              Need help? Just reply to this email and our team will get back to
-              you.
+              If you have any queries, please feel free to{" "}
+              <Link
+                href={CONTACT_URL}
+                style={{ color: GREEN, fontWeight: 700 }}
+              >
+                contact us
+              </Link>
+              .
             </Text>
           </Section>
 
           <Text style={footer}>
-            © {new Date().getFullYear()} PrelimsPass. All rights reserved.
+            <Link
+              href={SITE_URL}
+              style={{ color: GREEN, fontSize: "13px", fontWeight: 700 }}
+            >
+              prelimspass.com
+            </Link>
           </Text>
         </Container>
       </Body>
@@ -93,6 +118,7 @@ export default function PaymentConfirmationEmail({
 }
 
 /* ---------- styles ---------- */
+
 const body = {
   backgroundColor: "#f5f7fa",
   fontFamily:

@@ -279,6 +279,7 @@ model exam_purchases {
   created_at          DateTime        @default(now())
   updated_at          DateTime        @default(now()) @updatedAt
   paid_at             DateTime?
+  expires_at          DateTime?
   exam                exams?          @relation(fields: [exam_id], references: [exam_id], onDelete: Cascade)
   student             users           @relation(fields: [student_id], references: [user_id])
 
