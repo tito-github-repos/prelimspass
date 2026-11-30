@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyToken } from "@/utils/auth";
 import { expireLiveExams } from "@/utils/expireLiveExams"; // NEW
+import { getStudentAccess, getLockInfo } from "@/utils/examAccess";
 
 // Helper to determine exam state
 function getExamState(exam: any) {
@@ -24,24 +25,6 @@ function getExamState(exam: any) {
   }
 
   return "available";
-}
-
-// Lock rules:
-//  - is_free = true                                   -> always unlocked
-//  - is_theme_100 = true                              -> unlocked only if exam_purchases
-//                                                        has a row with status "paid"
-//                                                        for this student + exam
-//                                                        (is_paid_user does NOT unlock it)
-//  - is_theme_100 = false + is_paid_user = true       -> unlocked
-//  - everything else                                  -> locked
-function isExamLocked(
-  exam: any,
-  isPaidUser: boolean,
-  purchasedExamIds: Set<number>,
-) {
-  if (exam.is_free) return false;
-  if (exam.is_theme_100) return !purchasedExamIds.has(exam.exam_id);
-  return !isPaidUser;
 }
 
 export async function GET(req: Request) {
@@ -69,18 +52,8 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const examId = searchParams.get("id");
 
-    const studentDetails = await prisma.student_details.findUnique({
-      where: { user_id: studentId },
-      select: { is_paid_user: true },
-    });
-    const isPaidUser = studentDetails?.is_paid_user ?? false;
-
-    // Theme-100 exams the student has paid for (₹99 each)
-    const paidPurchases = await prisma.exam_purchases.findMany({
-      where: { student_id: studentId, status: "paid" },
-      select: { exam_id: true },
-    });
-    const purchasedExamIds = new Set(paidPurchases.map((p) => p.exam_id));
+    // is_paid_user + the theme-100 exams this student has paid for
+    const access = await getStudentAccess(studentId);
 
     /* ======================================================
        SINGLE EXAM META (START EXAM)
@@ -149,7 +122,7 @@ export async function GET(req: Request) {
           startDate: exam.scheduled_start,
           endDate: exam.scheduled_end,
           points: String(exam.total_marks ?? 0),
-          isLocked: isExamLocked(exam, isPaidUser, purchasedExamIds),
+          ...getLockInfo(exam, access), // isLocked + lockReason
         },
       });
     }
@@ -251,7 +224,7 @@ export async function GET(req: Request) {
         startDate: exam.scheduled_start,
         endDate: exam.scheduled_end,
         points: String(exam.total_marks ?? 0),
-        isLocked: isExamLocked(exam, isPaidUser, purchasedExamIds),
+        ...getLockInfo(exam, access), // isLocked + lockReason
         isFree: exam.is_free,
         isTheme100: exam.is_theme_100,
         subjects: subjectMap
