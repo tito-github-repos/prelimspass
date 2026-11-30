@@ -242,6 +242,12 @@ export default function MyExamsPage() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [startingExamId, setStartingExamId] = useState<number | null>(null);
+  // After a successful payment, only the exam(s) that were just bought show a
+  // spinner on their button while the list is quietly re-fetched (no page reload).
+  // number = a single theme exam, "mock" = all mock exams (mock package)
+  const [refreshingExamId, setRefreshingExamId] = useState<
+    number | "mock" | null
+  >(null);
   const [activeTab, setActiveTab] = useState<
     "all" | "practice" | "mock" | "live"
   >("all");
@@ -305,6 +311,30 @@ export default function MyExamsPage() {
     fetchExams();
     fetchSubjects();
   }, [router]);
+
+  // Called by the upgrade dialog after a successful payment. Re-fetches the exam
+  // list in the background (no page-wide loader, filters/page are kept) so only
+  // the purchased exam's button shows a spinner and then unlocks.
+  const refreshExamsAfterPayment = async (examId: number | null) => {
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) return;
+
+    setRefreshingExamId(examId ?? "mock");
+    try {
+      const response = await fetch("/api/students/exams", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (data.success) {
+        setAvailableExams(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to refresh exams after payment:", error);
+    } finally {
+      setRefreshingExamId(null);
+    }
+  };
 
   const startExam = async (examId: number, examType: string) => {
     setStartingExamId(examId);
@@ -737,6 +767,11 @@ export default function MyExamsPage() {
               status !== "Ended" &&
               isStartEnabled(exam.startDate, exam.endDate, exam.examType);
             const subjectLabel = getSubjectLabel(exam);
+            // true while this row is starting OR being refreshed after a payment
+            const busy =
+              startingExamId === exam.id ||
+              refreshingExamId === exam.id ||
+              (refreshingExamId === "mock" && exam.examType === "mock");
 
             return (
               <Box
@@ -892,7 +927,7 @@ export default function MyExamsPage() {
                   <Button
                     variant="contained"
                     fullWidth
-                    disabled={startingExamId === exam.id}
+                    disabled={busy}
                     onClick={() => {
                       if (locked) {
                         // Free user: show the upgrade popup instead of redirecting.
@@ -909,12 +944,12 @@ export default function MyExamsPage() {
                       }
                     }}
                     startIcon={
-                      startingExamId === exam.id ? null : locked ? (
+                      busy ? null : locked ? (
                         <WorkspacePremiumIcon sx={{ fontSize: 16 }} />
                       ) : null
                     }
                     endIcon={
-                      startingExamId === exam.id || locked ? null : actionLabel === "Start Now" ||
+                      busy || locked ? null : actionLabel === "Start Now" ||
                         actionLabel === "Continue" ? (
                         <ArrowForwardIcon fontSize="small" />
                       ) : null
@@ -942,7 +977,7 @@ export default function MyExamsPage() {
                       width: { xs: "100%", md: 150 },
                     }}
                   >
-                    {startingExamId === exam.id ? (
+                    {busy ? (
                       <CircularProgress size={18} sx={{ color: "#fff" }} />
                     ) : (
                       actionLabel
@@ -990,6 +1025,9 @@ export default function MyExamsPage() {
         examTitle={upgradeExamTitle}
         isTheme100={upgradeIsTheme100}
         price={upgradePrice}
+        onPaid={() =>
+          refreshExamsAfterPayment(upgradeIsTheme100 ? upgradeExamId : null)
+        }
       />
     </Box>
   );

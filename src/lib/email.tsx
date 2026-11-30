@@ -94,10 +94,11 @@ export const sendPaymentConfirmationEmail = async (
   to: string,
   details: {
     name: string;
-    item: string; // exam title or package name
+    item: string; // practice exam name, or "Mock Exams"
     amount: string; // e.g. "999"
     paymentId: string;
     paidOn: string;
+    validTill: string; // plan expiry date, e.g. "30 Nov 2027"
   },
 ) => {
   try {
@@ -108,6 +109,7 @@ export const sendPaymentConfirmationEmail = async (
         amount={details.amount}
         paymentId={details.paymentId}
         paidOn={details.paidOn}
+        validTill={details.validTill}
       />,
     );
 
