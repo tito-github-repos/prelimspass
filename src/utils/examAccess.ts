@@ -1,5 +1,7 @@
 //src\utils\examAccess.ts
 import { prisma } from "@/lib/db";
+import { expireOverduePurchases } from "./expiry";
+
 
 export type LockReason = "paid_plan" | "theme_purchase" | null;
 
@@ -15,11 +17,69 @@ export type StudentAccess = {
   purchasedExamIds: Set<number>;
 };
 
+/* ---------- validity rule (one place) ----------
+   expires_at = paid_at + 1 year (set in activatePayment).
+   When it passes, the purchase becomes status "expired" and the exam /
+   mock package locks again; the student pays again to unlock.
+   NULL expires_at = an older record from before expiry existed: never expires. */
+
+// Every mock package this student really paid for (paid, or paid then expired)
+const EVER_PAID_MOCK = (studentId: number) => ({
+  student_id: studentId,
+  purchase_type: "mock_package" as const,
+  paid_at: { not: null },
+  status: { in: ["paid", "expired"] as ("paid" | "expired")[] },
+});
+
+// Mock package is active when is_paid_user is true AND, if the student has
+// paid mock rows, at least one is still inside its validity.
+// (No rows at all = marked paid by hand, no expiry.)
+function packageIsActive(
+  isPaidFlag: boolean,
+  mockRows: { expires_at: Date | null }[],
+  now: Date,
+) {
+  if (!isPaidFlag) return false;
+  if (mockRows.length === 0) return true;
+  return mockRows.some((r) => !r.expires_at || r.expires_at > now);
+}
+
+// Moves overdue purchases to "expired" first, so every check below is fresh.
+// A failure here must never block access checks (they also compare dates).
+async function sweep(studentId: number) {
+  try {
+    await expireOverduePurchases(studentId);
+  } catch (err) {
+    console.error("expireOverduePurchases failed:", err);
+  }
+}
+
+export async function hasActiveMockPackage(
+  studentId: number,
+): Promise<boolean> {
+  await sweep(studentId);
+
+  const [details, mockRows] = await Promise.all([
+    prisma.student_details.findUnique({
+      where: { user_id: studentId },
+      select: { is_paid_user: true },
+    }),
+    prisma.exam_purchases.findMany({
+      where: EVER_PAID_MOCK(studentId),
+      select: { expires_at: true },
+    }),
+  ]);
+  return packageIsActive(!!details?.is_paid_user, mockRows, new Date());
+}
+
 // Load once per request what this student has unlocked
 export async function getStudentAccess(
   studentId: number,
 ): Promise<StudentAccess> {
-  const [details, purchases] = await Promise.all([
+  await sweep(studentId);
+  const now = new Date();
+
+  const [details, purchases, mockRows] = await Promise.all([
     prisma.student_details.findUnique({
       where: { user_id: studentId },
       select: { is_paid_user: true },
@@ -30,13 +90,18 @@ export async function getStudentAccess(
         status: "paid",
         purchase_type: "theme_practice", // mock_package rows have no exam_id
         exam_id: { not: null },
+        OR: [{ expires_at: null }, { expires_at: { gt: now } }],
       },
       select: { exam_id: true },
+    }),
+    prisma.exam_purchases.findMany({
+      where: EVER_PAID_MOCK(studentId),
+      select: { expires_at: true },
     }),
   ]);
 
   return {
-    isPaidUser: details?.is_paid_user ?? false,
+    isPaidUser: packageIsActive(!!details?.is_paid_user, mockRows, now),
     purchasedExamIds: new Set<number>(
       purchases.flatMap((p) => (p.exam_id !== null ? [p.exam_id] : [])),
     ),

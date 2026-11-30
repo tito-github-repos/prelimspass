@@ -25,7 +25,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LockIcon from "@mui/icons-material/Lock";
 import { useStudentAuth } from "@/context/StudentAuthContext";
 import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremium";
-import UpgradeDialog from "../components/Upgradedialog";
+import UpgradeDialog from "@/app/components/Upgradedialog";
 
 const CARD_BG = "#ffffff";
 const TEXT_SECONDARY = "#64748b";
@@ -464,8 +464,17 @@ export default function StudentDashboard() {
   const [startingExamId, setStartingExamId] = useState<number | string | null>(
     null,
   );
+  // After a successful payment, only the exam(s) that were just bought show a
+  // spinner on their button while the list is quietly re-fetched (no page reload).
+  // number = a single theme exam, "mock" = all mock exams (mock package)
+  const [refreshingExamId, setRefreshingExamId] = useState<
+    number | "mock" | null
+  >(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  // FIX: the dialog needs the exam id + price to create a theme-exam order
+  const [upgradeExamId, setUpgradeExamId] = useState<number | null>(null);
   const [upgradeExamTitle, setUpgradeExamTitle] = useState("");
+  const [upgradePrice, setUpgradePrice] = useState<number | null>(null);
   // true => theme-100 practice exam (₹99), false => mock package (₹999)
   const [upgradeIsTheme100, setUpgradeIsTheme100] = useState(false);
   const formatDate = (dateString: string) => {
@@ -553,6 +562,42 @@ export default function StudentDashboard() {
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, [theme.breakpoints, router]);
+
+  // Called by the upgrade dialog after a successful payment. Re-fetches the exam
+  // list in the background so only the purchased exam's button updates.
+  const refreshExamsAfterPayment = async (examId: number | null) => {
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (!token) return;
+
+    setRefreshingExamId(examId ?? "mock");
+    try {
+      const response = await fetch("/api/students/exams", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (data.success) {
+        setAvailableExams(
+          data.data.filter(
+            (exam: any) =>
+              exam.examType === "practice" ||
+              exam.examType === "mock" ||
+              (exam.examType === "live" && exam.state === "available"),
+          ),
+        );
+        setUpcomingLiveExams(
+          data.data.filter(
+            (exam: any) =>
+              exam.examType === "live" && exam.state === "upcoming",
+          ),
+        );
+      }
+    } catch (error) {
+      console.error("Failed to refresh exams after payment:", error);
+    } finally {
+      setRefreshingExamId(null);
+    }
+  };
 
   const calculateOverallAccuracy = () => {
     let totalCorrect = 0;
@@ -992,11 +1037,17 @@ export default function StudentDashboard() {
                       examType={exam.examType}
                       isPremium={exam.isPremium}
                       locked={exam.isLocked ?? !isPaidUser}
-                      isStarting={startingExamId === exam.id}
+                      isStarting={
+                        startingExamId === exam.id ||
+                        refreshingExamId === "mock"
+                      }
                       onStart={() => startExam(exam.id, exam.examType)}
                       onUpgrade={() => {
+                        // mock => ₹999 package (no exam id / price needed)
+                        setUpgradeExamId(null);
                         setUpgradeExamTitle(exam.title);
-                        setUpgradeIsTheme100(false); // mock => ₹999 package
+                        setUpgradePrice(null);
+                        setUpgradeIsTheme100(false);
                         setUpgradeOpen(true);
                       }}
                     />
@@ -1096,11 +1147,19 @@ export default function StudentDashboard() {
                       examType={exam.examType}
                       isPremium={exam.isPremium}
                       locked={exam.isLocked ?? !isPaidUser}
-                      isStarting={startingExamId === exam.id}
+                      isStarting={
+                        startingExamId === exam.id ||
+                        refreshingExamId === exam.id
+                      }
                       onStart={() => startExam(exam.id, exam.examType)}
                       onUpgrade={() => {
+                        // theme-100 practice => pass exam id + price to the dialog
+                        setUpgradeExamId(exam.id);
                         setUpgradeExamTitle(exam.title);
-                        setUpgradeIsTheme100(true); // theme-100 practice => ₹99
+                        setUpgradePrice(
+                          exam.price != null ? Number(exam.price) : null,
+                        );
+                        setUpgradeIsTheme100(true);
                         setUpgradeOpen(true);
                       }}
                     />
@@ -1223,8 +1282,13 @@ export default function StudentDashboard() {
       <UpgradeDialog
         open={upgradeOpen}
         onClose={() => setUpgradeOpen(false)}
+        examId={upgradeExamId}
         examTitle={upgradeExamTitle}
         isTheme100={upgradeIsTheme100}
+        price={upgradePrice}
+        onPaid={() =>
+          refreshExamsAfterPayment(upgradeIsTheme100 ? upgradeExamId : null)
+        }
       />
     </Box>
   );
