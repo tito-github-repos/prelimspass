@@ -21,10 +21,11 @@ model users {
   mobile_number          String?                    @unique(map: "mobile_number") @db.VarChar(20)
   examAssignmentStudents exam_assignment_students[]
   assignments            exam_assignments[]         @relation("AssignmentsGiven")
+  exam_purchases         exam_purchases[]
   exams_created          exams[]                    @relation("ExamsCreated")
   questions              questions[]
   student_details        student_details?
-  exam_purchases         exam_purchases[]
+
   @@index([email])
   @@index([role])
 }
@@ -76,8 +77,8 @@ model exams {
   is_free                 Boolean                 @default(false)
   is_theme_100            Boolean                 @default(false)
   price                   Decimal?                @db.Decimal(8, 2)
-  purchases               exam_purchases[]
   exam_assignments        exam_assignments[]
+  purchases               exam_purchases[]
   exam_questions          exam_questions[]
   exam_subject_configs    exam_subject_configs[]
   creator                 users?                  @relation("ExamsCreated", fields: [created_by], references: [user_id])
@@ -257,6 +258,23 @@ model pyq_exam_meta {
   @@index([answer_type], map: "idx_pyq_answer_type")
 }
 
+model exam_purchases {
+  purchase_id         Int       @id @default(autoincrement())
+  student_id          Int
+  exam_id             Int
+  amount              Decimal   @db.Decimal(8, 2)
+  status              String    @default("created") @db.VarChar(20)
+  razorpay_order_id   String?   @db.VarChar(100)
+  razorpay_payment_id String?   @db.VarChar(100)
+  created_at          DateTime  @default(now())
+  paid_at             DateTime?
+  exam                exams     @relation(fields: [exam_id], references: [exam_id], onDelete: Cascade)
+  student             users     @relation(fields: [student_id], references: [user_id])
+
+  @@unique([student_id, exam_id])
+  @@index([exam_id])
+}
+
 enum pyq_filter_type {
   topic
   difficulty
@@ -312,21 +330,4 @@ enum student_exam_attempts_result {
 enum exams_selection_mode {
   auto
   manual
-}
-
-model exam_purchases {
-  purchase_id         Int       @id @default(autoincrement())
-  student_id          Int
-  exam_id             Int
-  amount              Decimal   @db.Decimal(8, 2)
-  status              String    @default("created") @db.VarChar(20)
-  razorpay_order_id   String?   @db.VarChar(100)
-  razorpay_payment_id String?   @db.VarChar(100)
-  created_at          DateTime  @default(now())
-  paid_at             DateTime?
-  student             users     @relation(fields: [student_id], references: [user_id])
-  exam                exams     @relation(fields: [exam_id], references: [exam_id], onDelete: Cascade)
-
-  @@unique([student_id, exam_id])
-  @@index([exam_id])
 }

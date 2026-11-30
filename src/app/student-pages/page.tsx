@@ -466,6 +466,8 @@ export default function StudentDashboard() {
   );
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeExamTitle, setUpgradeExamTitle] = useState("");
+  // true => theme-100 practice exam (₹99), false => mock package (₹999)
+  const [upgradeIsTheme100, setUpgradeIsTheme100] = useState(false);
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
     const date = new Date(dateString);
@@ -652,6 +654,19 @@ export default function StudentDashboard() {
     }
   };
 
+  // Free exams always come first; otherwise keep the API order (newest first)
+  const freeFirst = (a: any, b: any) => Number(!!b.isFree) - Number(!!a.isFree);
+
+  // Left card: mock exams only
+  const mockExams = availableExams
+    .filter((exam) => exam.examType === "mock")
+    .sort(freeFirst);
+
+  // Right card: practice exams that are is_theme_100 = true only
+  const themePracticeExams = availableExams
+    .filter((exam) => exam.examType === "practice" && exam.isTheme100 === true)
+    .sort(freeFirst);
+
   return (
     <Box
       sx={{
@@ -712,13 +727,13 @@ export default function StudentDashboard() {
             color={"#e8f0fe"}
             iconColor={"#1a73e8"}
           />
-          <StatCard
+          {/* <StatCard
             icon={<ScheduleIcon />}
             label="Upcoming Live Exams"
             value={upcomingLiveExams.length}
             color={"#fef7e0"}
             iconColor={"#e37400"}
-          />
+          /> */}
           <StatCard
             icon={<VerifiedIcon />}
             label="Overall Accuracy"
@@ -945,7 +960,7 @@ export default function StudentDashboard() {
                   textAlign: { xs: "center", sm: "left" },
                 }}
               >
-                Available Exams
+                Available Mock Exams
               </Typography>
             </Box>
 
@@ -956,11 +971,9 @@ export default function StudentDashboard() {
                 gap: { xs: 1, sm: 1.25 },
                 flex: 1,
                 justifyContent:
-                  loading || availableExams.length > 0
-                    ? "flex-start"
-                    : "center",
+                  loading || mockExams.length > 0 ? "flex-start" : "center",
                 alignItems:
-                  loading || availableExams.length > 0 ? "stretch" : "center",
+                  loading || mockExams.length > 0 ? "stretch" : "center",
                 minHeight: { xs: 120, sm: 160 },
               }}
             >
@@ -968,9 +981,9 @@ export default function StudentDashboard() {
                 <Typography sx={{ fontSize: { xs: 13, sm: 14 } }}>
                   Loading exams...
                 </Typography>
-              ) : availableExams.length > 0 ? (
+              ) : mockExams.length > 0 ? (
                 <>
-                  {availableExams.slice(0, 3).map((exam) => (
+                  {mockExams.slice(0, 3).map((exam) => (
                     <ExamListRow
                       key={exam.id}
                       title={exam.title}
@@ -983,6 +996,7 @@ export default function StudentDashboard() {
                       onStart={() => startExam(exam.id, exam.examType)}
                       onUpgrade={() => {
                         setUpgradeExamTitle(exam.title);
+                        setUpgradeIsTheme100(false); // mock => ₹999 package
                         setUpgradeOpen(true);
                       }}
                     />
@@ -1006,9 +1020,112 @@ export default function StudentDashboard() {
             </Box>
           </Card>
         </Box>
+        {/* Theme based practice Exams */}
+         <Box
+          sx={{
+            flex: { xs: "1 1 100%", md: "1 1 50%" },
+            minWidth: 0,
+            display: "flex",
+          }}
+        >
+          <Card
+            sx={{
+              background: CARD_BG,
+              borderRadius: 0.5,
+              boxShadow: "0 5px 15px rgba(0, 0, 0, 0.05)",
+              p: { xs: 1.75, sm: 2.25, md: 3.125 },
+              transition: "all 0.3s ease",
+              display: "flex",
+              flexDirection: "column",
+              width: "100%",
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                mb: { xs: 1.25, sm: 1.75, md: 2.5 },
+                pb: { xs: 1, sm: 1.5, md: 1.875 },
+                borderBottom: `2px solid #f0f0f0`,
+                flexDirection: { xs: "column", sm: "row" },
+                gap: { xs: 1, sm: 0 },
+              }}
+            >
+              <Typography
+                sx={{
+                  fontWeight: 700,
+                  color: "#2c3e50",
+                  fontSize: { xs: 16, sm: 18, md: 20 },
+                  textAlign: { xs: "center", sm: "left" },
+                }}
+              >
+                Theme Based Practice Exams
+              </Typography>
+            </Box>
 
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                gap: { xs: 1, sm: 1.25 },
+                flex: 1,
+                justifyContent:
+                  loading || themePracticeExams.length > 0
+                    ? "flex-start"
+                    : "center",
+                alignItems:
+                  loading || themePracticeExams.length > 0
+                    ? "stretch"
+                    : "center",
+                minHeight: { xs: 120, sm: 160 },
+              }}
+            >
+              {loading ? (
+                <Typography sx={{ fontSize: { xs: 13, sm: 14 } }}>
+                  Loading exams...
+                </Typography>
+              ) : themePracticeExams.length > 0 ? (
+                <>
+                  {themePracticeExams.slice(0, 3).map((exam: any) => (
+                    <ExamListRow
+                      key={exam.id}
+                      title={exam.title}
+                      questions={exam.questions ?? 0}
+                      duration={exam.duration ?? 0}
+                      examType={exam.examType}
+                      isPremium={exam.isPremium}
+                      locked={exam.isLocked ?? !isPaidUser}
+                      isStarting={startingExamId === exam.id}
+                      onStart={() => startExam(exam.id, exam.examType)}
+                      onUpgrade={() => {
+                        setUpgradeExamTitle(exam.title);
+                        setUpgradeIsTheme100(true); // theme-100 practice => ₹99
+                        setUpgradeOpen(true);
+                      }}
+                    />
+                  ))}
+                  <ViewAllLink
+                    label="View All Exams"
+                    onClick={() => router.push("/student-pages/my_exams")}
+                  />
+                </>
+              ) : (
+                <Typography
+                  sx={{
+                    color: TEXT_SECONDARY,
+                    textAlign: "center",
+                    fontSize: { xs: 13, sm: 14 },
+                  }}
+                >
+                  No theme based practice exams at the moment.
+                </Typography>
+              )}
+            </Box>
+          </Card>
+        </Box>
         {/* Upcoming Live Exams */}
-        <Box
+        {/* <Box
           sx={{
             flex: { xs: "1 1 100%", md: "1 1 50%" },
             minWidth: 0,
@@ -1101,12 +1218,13 @@ export default function StudentDashboard() {
               )}
             </Box>
           </Card>
-        </Box>
+        </Box> */}
       </Box>
       <UpgradeDialog
         open={upgradeOpen}
         onClose={() => setUpgradeOpen(false)}
         examTitle={upgradeExamTitle}
+        isTheme100={upgradeIsTheme100}
       />
     </Box>
   );

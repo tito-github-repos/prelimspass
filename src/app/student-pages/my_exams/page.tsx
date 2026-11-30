@@ -252,6 +252,7 @@ export default function MyExamsPage() {
   // Upgrade popup (shown when a free user clicks Upgrade on a locked exam)
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeExamTitle, setUpgradeExamTitle] = useState("");
+  const [upgradeIsTheme100, setUpgradeIsTheme100] = useState(false);
 
   useEffect(() => {
     const token =
@@ -356,15 +357,15 @@ export default function MyExamsPage() {
     },
     {
       key: "practice",
-      label: "Practice Tests",
+      label: "Practice Exams",
       icon: <AssignmentIcon fontSize="small" />,
     },
-    { key: "mock", label: "Mock Tests", icon: <TuneIcon fontSize="small" /> },
-    {
-      key: "live",
-      label: "Live Tests",
-      icon: <ScheduleIcon fontSize="small" />,
-    },
+    { key: "mock", label: "Mock Exams", icon: <TuneIcon fontSize="small" /> },
+    // {
+    //   key: "live",
+    //   label: "Live Tests",
+    //   icon: <ScheduleIcon fontSize="small" />,
+    // },
   ];
 
   // Top-of-page summary stats: total exams available plus a breakdown by
@@ -481,7 +482,7 @@ export default function MyExamsPage() {
                 Go Premium for Unlimited Access
               </Typography>
               <Typography sx={{ fontSize: 12.5, color: TEXT_SECONDARY }}>
-                Unlock all mock tests, live tests and detailed analytics.
+                Unlock all mock tests and detailed analytics.
               </Typography>
             </Box>
           </Box>
@@ -516,7 +517,7 @@ export default function MyExamsPage() {
       >
         <StatCard
           icon={<DescriptionOutlinedIcon />}
-          label="Tests Available"
+          label="Over All Available Exams"
           value={availableExams.length}
           color="#6a11cb"
         />
@@ -532,12 +533,12 @@ export default function MyExamsPage() {
           value={mockExams.length}
           color="#f59e0b"
         />
-        <StatCard
+        {/* <StatCard
           icon={<ScheduleIcon />}
           label="Live Exams"
           value={liveExams.length}
           color="#ef4444"
-        />
+        /> */}
       </Box>
 
       {/* Tabs */}
@@ -882,6 +883,7 @@ export default function MyExamsPage() {
                       if (locked) {
                         // Free user: show the upgrade popup instead of redirecting
                         setUpgradeExamTitle(exam.title);
+                        setUpgradeIsTheme100(exam.examType === "practice" && !!exam.isTheme100);
                         setUpgradeOpen(true);
                       } else {
                         startExam(exam.id, exam.examType);
@@ -966,6 +968,7 @@ export default function MyExamsPage() {
         open={upgradeOpen}
         onClose={() => setUpgradeOpen(false)}
         examTitle={upgradeExamTitle}
+        isTheme100={upgradeIsTheme100}
       />
     </Box>
   );
