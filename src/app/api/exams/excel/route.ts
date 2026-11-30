@@ -82,6 +82,20 @@ export async function POST(req: Request) {
       );
   }
 
+  const seenQuestions = new Map<string, number>();
+  for (const [i, q] of questions.entries()) {
+    const key = norm(q.question_text).toLowerCase();
+    if (seenQuestions.has(key))
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Question ${i + 1} is a duplicate of question ${seenQuestions.get(key)}`,
+        },
+        { status: 400 },
+      );
+    seenQuestions.set(key, i + 1);
+  }
+
   const dup = await prisma.exams.findFirst({ where: { exam_title: examTitle } });
   if (dup)
     return NextResponse.json(

@@ -964,6 +964,7 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
         const errors: string[] = [];
         const mSubjects = new Set<string>();
         const mTopics = new Set<string>();
+        const seenQuestions = new Map<string, number>();
 
         for (let i = 1; i < rows.length; i++) {
           const values = rows[i];
@@ -997,7 +998,15 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
             errors.push(`Row ${i + 1}: correct_answer must be A, B, C or D`);
             continue;
           }
-
+          const qKey = norm(r.question_text).toLowerCase();
+          if (seenQuestions.has(qKey)) {
+            errors.push(
+              `Row ${i + 1}: Duplicate question (same as row ${seenQuestions.get(qKey)})`,
+            );
+            continue;
+          }
+          seenQuestions.set(qKey, i + 1);
+          
           const s = subjMap.get(subject.toLowerCase());
           if (!s) {
             if (pyqNames.has(subject.toLowerCase())) {
