@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 
 const norm = (v: any) => String(v ?? "").trim().replace(/\s+/g, " ");
+const THEME_100_PRICE = 99;
 
 // Reads the logged-in user's id from the Bearer token.
 // NOTE: JWT_SECRET and the payload key must match what your existing
@@ -30,7 +31,24 @@ export async function POST(req: Request) {
 
   const body = await req.json();
   const examTitle = norm(body.examTitle);
-  const examType = body.examType === "live" ? "live" : "mock";
+  const isTheme100 = body.isTheme100 === true;
+
+  if (isTheme100 && body.examType !== "practice")
+    return NextResponse.json(
+      { success: false, message: "Theme 100 is only available for practice exams" },
+      { status: 400 },
+    );
+  if (!isTheme100 && body.examType === "practice")
+    return NextResponse.json(
+      { success: false, message: "Excel upload for practice requires Theme 100" },
+      { status: 400 },
+    );
+
+  const examType: "practice" | "mock" | "live" = isTheme100
+    ? "practice"
+    : body.examType === "live"
+      ? "live"
+      : "mock";
   const questions: any[] = body.questions ?? [];
 
   if (!examTitle)
@@ -121,10 +139,12 @@ export async function POST(req: Request) {
             exam_type: examType,
             selection_mode: "manual",
             time_limit_minutes: Number(body.duration) || null,
-            scheduled_start: body.startTime ? new Date(body.startTime) : null,
-            scheduled_end: body.endTime ? new Date(body.endTime) : null,
+            scheduled_start: examType === "live" && body.startTime ? new Date(body.startTime) : null,
+            scheduled_end: examType === "live" && body.endTime ? new Date(body.endTime) : null,
             created_by: userId,
             is_pyq: false,
+            is_theme_100: isTheme100,
+            price: isTheme100 ? THEME_100_PRICE : null,
             question_count: questions.length,
             total_marks: questions.reduce(
               (s, q) => s + Number(q.points || 2),
