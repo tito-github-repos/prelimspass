@@ -282,7 +282,7 @@ model exam_purchases {
   exam                exams?          @relation(fields: [exam_id], references: [exam_id], onDelete: Cascade)
   student             users           @relation(fields: [student_id], references: [user_id])
 
-  @@unique([student_id, exam_id])
+ @@index([student_id, exam_id])
   @@index([exam_id])
   @@index([student_id, purchase_type, status])
 }
