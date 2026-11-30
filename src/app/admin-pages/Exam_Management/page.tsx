@@ -82,6 +82,7 @@ interface Exam {
   exam_type: "practice" | "mock" | "live";
   is_pyq: boolean; // true = PYQ exam, false = normal exam
   is_free: boolean; // NEW - true = free for all students
+  is_theme_100?: boolean;
   has_attempts: boolean; // NEW - true = a student has attempted this exam
   status: "active" | "draft" | "completed" | "inactive";
   questions_count: number;
@@ -477,7 +478,7 @@ const ExamManagement: React.FC = () => {
 
   // NEW - turn "free for all students" on/off for one exam
   const handleFreeToggle = async (exam: Exam) => {
-    if (exam.is_pyq || exam.status === "inactive") return;
+    if (exam.is_pyq || exam.is_theme_100 || exam.status === "inactive") return;
 
     const newValue = !exam.is_free;
     setTogglingFreeId(exam.id);
@@ -812,7 +813,7 @@ const ExamManagement: React.FC = () => {
                             </TableCell>
                             <TableCell>
                               <Chip
-                                label={exam.is_pyq ? "PYQ" : "Normal"}
+                                label={exam.is_pyq ? "PYQ" : exam.is_theme_100 ? "Theme 100" : "Normal"}
                                 color={exam.is_pyq ? "secondary" : "default"}
                                 size="small"
                                 variant={exam.is_pyq ? "filled" : "outlined"}
@@ -866,7 +867,7 @@ const ExamManagement: React.FC = () => {
                                     checked={exam.is_pyq || !!exam.is_free}
                                     disabled={
                                       exam.is_pyq ||
-                                      exam.has_attempts ||
+                                      exam.has_attempts || exam.is_theme_100 ||
                                       togglingFreeId === exam.id
                                     }
                                     onChange={() => handleFreeToggle(exam)}

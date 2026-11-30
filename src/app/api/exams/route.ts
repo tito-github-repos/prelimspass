@@ -58,6 +58,8 @@ export async function GET() {
         exam_type: exam.exam_type,
         is_pyq: exam.is_pyq,
         is_free: exam.is_free,
+        is_theme_100: exam.is_theme_100,
+        price: exam.price ? Number(exam.price) : null,
         has_attempts: exam._count.student_exam_attempts > 0,
         selection_mode: exam.selection_mode || "auto",
         status,
@@ -68,7 +70,7 @@ export async function GET() {
         scheduled_start: exam.scheduled_start?.toISOString() || null,
         scheduled_end: exam.scheduled_end?.toISOString() || null,
 
-        canEdit: !hasAssignedStudents && !exam.is_pyq,
+        canEdit: !hasAssignedStudents && !exam.is_pyq && !exam.is_theme_100,
         canDelete: !hasAssignedStudents,
 
         subjects: exam.exam_subject_configs.map((cfg) => ({
