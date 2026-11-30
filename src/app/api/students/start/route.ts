@@ -4,6 +4,8 @@
 
 import { prisma } from "@/lib/db";
 import { verifyToken } from "@/utils/auth";
+import { checkExamAccess } from "@/utils/examAccess";
+
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -19,42 +21,36 @@ export async function POST(req: Request) {
 
     const { examId } = await req.json();
 
+    // One rule for free / paid / theme-purchase exams
+    const access = await checkExamAccess(user.userId, examId);
+    if (!access.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+          lockReason: access.lockReason,
+        },
+        { status: access.status },
+      );
+    }
+
     const exam = await prisma.exams.findUnique({
       where: { exam_id: examId },
       select: {
         exam_type: true,
-        is_pyq: true,
-        is_free: true, // NEW
-        is_active: true, // NEW
-        scheduled_start: true, // NEW
-        scheduled_end: true, // NEW
+        scheduled_start: true,
+        scheduled_end: true,
       },
     });
 
-    if (!exam || !exam.is_active) {
+    if (!exam) {
       return NextResponse.json(
         { success: false, message: "Exam not found" },
         { status: 404 },
       );
     }
 
-    // PYQ exams and free exams skip the paid check. Everything else
-    // needs a paid student.
-    if (!exam.is_pyq && !exam.is_free) {
-      const studentDetails = await prisma.student_details.findUnique({
-        where: { user_id: user.userId },
-        select: { is_paid_user: true },
-      });
-
-      if (!studentDetails?.is_paid_user) {
-        return NextResponse.json(
-          { success: false, message: "Upgrade to premium to start this exam" },
-          { status: 403 },
-        );
-      }
-    }
-
-    // NEW - live exams can only be started inside their time window
+    // live exams can only be started inside their time window
     if (exam.exam_type === "live") {
       const now = new Date();
       if (

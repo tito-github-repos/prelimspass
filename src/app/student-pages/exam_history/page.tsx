@@ -498,7 +498,7 @@ export default function ExamHistoryPage() {
                 }
                 label="Mock"
               />
-              <FormControlLabel
+              {/* <FormControlLabel
                 control={
                   <Checkbox
                     size="small"
@@ -516,7 +516,7 @@ export default function ExamHistoryPage() {
                   />
                 }
                 label="Live"
-              />
+              /> */}
             </Stack>
           </Box>
 
