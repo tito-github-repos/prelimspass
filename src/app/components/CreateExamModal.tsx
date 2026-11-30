@@ -29,6 +29,7 @@ import {
   TableContainer,
   Paper,
   Pagination,
+  Switch,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import UploadIcon from "@mui/icons-material/Upload";
@@ -162,6 +163,7 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
     setSelectedQuestions([]);
     setLoadingTopics({});
     setSelectionMode("auto");
+    setIsTheme100(false);
   };
 
   const [activeStep, setActiveStep] = useState(0);
@@ -178,6 +180,7 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
 
   // STEP 3: Questions
   const [selectionMode, setSelectionMode] = useState<SelectionMode>("auto");
+  const [isTheme100, setIsTheme100] = useState(false);
   const excelInputRef = useRef<HTMLInputElement>(null);
   const [excelFile, setExcelFile] = useState<File | null>(null);
   const [excelQuestions, setExcelQuestions] = useState<any[]>([]);
@@ -227,7 +230,7 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
   const [expandedTopics, setExpandedTopics] = useState<Record<number, boolean>>(
     {},
   );
-
+  
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
@@ -728,6 +731,7 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
       duration,
       startTime: startTime ? new Date(startTime).toISOString() : null,
       endTime: endTime ? new Date(endTime).toISOString() : null,
+      isTheme100,
             ...(selectionMode === "excel"
         ? { questions: excelQuestions }
         : {
@@ -1155,7 +1159,10 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
                   setDuration(120);
                 }
 
-                // Excel upload is only for mock/live
+                if (type !== "practice") setIsTheme100(false);
+
+                // Excel upload is only for mock/live (or practice + Theme 100)
+
                 if (type === "practice" && selectionMode === "excel") {
                   setSelectionMode("auto");
                   resetExcel();
@@ -1169,7 +1176,33 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
               />
               <FormControlLabel value="mock" control={<Radio />} label="Mock" />
               <FormControlLabel value="live" control={<Radio />} label="Live" />
-            </RadioGroup>
+                        </RadioGroup>
+
+            {examType === "practice" && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={isTheme100}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setIsTheme100(on);
+                      resetExcel();
+                      setSelectionMode(on ? "excel" : "auto");
+                      setSelectedSubjects([]);
+                      setTopicCounts({});
+                      setTopicErrors({});
+                      setSelectedQuestions([]);
+                      setQuestionsByTopic({});
+                      setPageByTopic({});
+                      setSearchTerms({});
+                      setExpandedTopics({});
+                      setFormErrors({});
+                    }}
+                  />
+                }
+                label="Theme 100 (upload 100 questions)"
+              />
+            )}
           </Box>
         );
 
@@ -1282,13 +1315,15 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
                   value="auto"
                   control={<Radio />}
                   label="Auto (by count)"
+                  sx={{ display: isTheme100 ? "none" : undefined }}
                 />
                 <FormControlLabel
                   value="manual"
                   control={<Radio />}
                   label="Manual Selection"
+                  sx={{ display: isTheme100 ? "none" : undefined }}
                 />
-                {!isPractice && (
+                {(!isPractice || isTheme100) && (
                   <FormControlLabel
                     value="excel"
                     control={<Radio />}
@@ -1918,7 +1953,7 @@ export default function CreateExamModal({ open, onClose, onSuccess }: Props) {
               <b>Title:</b> {examTitle}
             </Typography>
             <Typography sx={{ mb: 1 }}>
-              <b>Type:</b> {examType}
+              <b>Type:</b> {examType}{isTheme100 ? " (Theme 100)" : ""}
             </Typography>
             <Typography sx={{ mb: 1 }}>
               <b>Duration:</b> {duration} minutes

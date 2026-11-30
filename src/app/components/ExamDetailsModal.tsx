@@ -43,6 +43,8 @@ interface ExamDetails {
   description: string | null;
   canEdit: boolean;
   canDelete: boolean;
+  is_theme_100?: boolean;
+  price?: number | null;
   subjects: {
     subject_id: number;
     subject_name: string;
@@ -151,6 +153,14 @@ export default function ExamDetailsModal({ open, onClose, exam }: Props) {
                   icon={getExamTypeIcon(exam.exam_type)}
                 />
                 {/* {exam.exam_type} */}
+                {exam.is_theme_100 && (
+                  <Chip
+                    label={`Theme 100 · ₹${exam.price ?? 99}`}
+                    color="warning"
+                    size="small"
+                    sx={{ ml: 1 }}
+                  />
+                )}
               </Typography>
             </Grid>
 

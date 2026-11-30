@@ -63,7 +63,9 @@ export async function GET(
       scheduled_end: exam.scheduled_end?.toISOString() || null,
       description: exam.description,
       is_pyq: exam.is_pyq, // lets the view modal / edit button know what it's looking at
-      canEdit: exam._count.exam_assignments === 0 && !exam.is_pyq, // PYQ exams are never editable through this route
+      is_theme_100: exam.is_theme_100,
+      price: exam.price ? Number(exam.price) : null,
+      canEdit: exam._count.exam_assignments === 0 && !exam.is_pyq && !exam.is_theme_100,
       canDelete: exam._count.exam_assignments === 0,
       selection_mode: exam.selection_mode || "auto",
       subjects: exam.exam_subject_configs.map((cfg) => ({
@@ -289,13 +291,20 @@ export async function PUT(
     // exams only, so editing a PYQ exam through here is blocked outright.
     const existingExam = await prisma.exams.findUnique({
       where: { exam_id: examId },
-      select: { is_pyq: true },
+      select: { is_pyq: true, is_theme_100: true },
     });
 
     if (!existingExam) {
       return NextResponse.json(
         { success: false, message: "Exam not found" },
         { status: 404 },
+      );
+    }
+
+    if (existingExam.is_theme_100) {
+      return NextResponse.json(
+        { success: false, message: "Theme 100 exams cannot be edited." },
+        { status: 400 },
       );
     }
 
