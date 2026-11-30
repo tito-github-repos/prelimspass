@@ -248,9 +248,9 @@ const products = [
       {
         text: "Web app addresses prelims patterns practice mock tests, in the recent trends format.",
       },
-      {
-        text: "After registration, the mobile app link is sent to your registered email.",
-      },
+      // {
+      //   text: "After registration, the mobile app link is sent to your registered email.",
+      // },
       {
         text: "All Registered users can access and practice PYQs For-Facts Mobile App and For-Facts Web App.",
       },
@@ -339,9 +339,9 @@ const products = [
       {
         text: "Write answers and share it with Write-Right team for evaluation and one to one feedback.",
       },
-      {
-        text: "After registration, the Write-Right mobile app link is sent to your registered email.",
-      },
+      // {
+      //   text: "After registration, the Write-Right mobile app link is sent to your registered email.",
+      // },
       {
         text: "All Registered users can access and  view  PYQs  Paperwise,syllabuswise and topicwise in Write-Right Mobile App.",
       },
