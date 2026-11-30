@@ -251,7 +251,9 @@ export default function MyExamsPage() {
 
   // Upgrade popup (shown when a free user clicks Upgrade on a locked exam)
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeExamId, setUpgradeExamId] = useState<number | null>(null); // FIX
   const [upgradeExamTitle, setUpgradeExamTitle] = useState("");
+  const [upgradePrice, setUpgradePrice] = useState<number | null>(null); // FIX
   const [upgradeIsTheme100, setUpgradeIsTheme100] = useState(false);
 
   useEffect(() => {
@@ -347,6 +349,16 @@ export default function MyExamsPage() {
       alert("Failed to start exam");
       setStartingExamId(null);
     }
+  };
+
+  // "Go Premium" banner: open the same dialog in mock-package mode
+  // (isTheme100 = false -> the dialog shows and charges MOCK_PACKAGE_PRICE)
+  const openMockPackageDialog = () => {
+    setUpgradeExamId(null);
+    setUpgradeExamTitle("");
+    setUpgradePrice(null);
+    setUpgradeIsTheme100(false);
+    setUpgradeOpen(true);
   };
 
   const tabs: { key: typeof activeTab; label: string; icon: ReactNode }[] = [
@@ -455,6 +467,7 @@ export default function MyExamsPage() {
           </Typography>
         </Box>
 
+        {!isPaidUser && (
         <Card
           sx={{
             display: "flex",
@@ -489,7 +502,7 @@ export default function MyExamsPage() {
           <Button
             variant="contained"
             fullWidth={false}
-            onClick={() => router.push("/pricing")}
+            onClick={openMockPackageDialog}
             sx={{
               background: BUTTON_GRADIENT,
               "&:hover": { background: BUTTON_GRADIENT_HOVER },
@@ -505,6 +518,7 @@ export default function MyExamsPage() {
             Upgrade Now
           </Button>
         </Card>
+        )}
       </Box>
 
       {/* Stat cards */}
@@ -881,9 +895,14 @@ export default function MyExamsPage() {
                     disabled={startingExamId === exam.id}
                     onClick={() => {
                       if (locked) {
-                        // Free user: show the upgrade popup instead of redirecting
+                        // Free user: show the upgrade popup instead of redirecting.
+                        // FIX: pass exam id + price, and don't require examType === "practice"
+                        setUpgradeExamId(exam.id);
                         setUpgradeExamTitle(exam.title);
-                        setUpgradeIsTheme100(exam.examType === "practice" && !!exam.isTheme100);
+                        setUpgradePrice(
+                          exam.price != null ? Number(exam.price) : null,
+                        );
+                        setUpgradeIsTheme100(!!exam.isTheme100);
                         setUpgradeOpen(true);
                       } else {
                         startExam(exam.id, exam.examType);
@@ -967,8 +986,10 @@ export default function MyExamsPage() {
       <UpgradeDialog
         open={upgradeOpen}
         onClose={() => setUpgradeOpen(false)}
+        examId={upgradeExamId}
         examTitle={upgradeExamTitle}
         isTheme100={upgradeIsTheme100}
+        price={upgradePrice}
       />
     </Box>
   );

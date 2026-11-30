@@ -42,6 +42,7 @@ export const sendWelcomeEmail = async (to: string, firstName: string) => {
 };
 
 import AdminNewRegistrationEmail from "@/templates/AdminNewRegistrationEmail";
+import PaymentConfirmationEmail from "@/templates/PaymentConfirmationEmail";
 
 export const sendAdminNewRegistrationEmail = async (user: {
   name: string;
@@ -87,5 +88,42 @@ export const sendAdminNewRegistrationEmail = async (user: {
     console.log("Admin notification sent:", data?.id);
   } catch (error) {
     console.error("ADMIN EMAIL ERROR:", error);
+  }
+};
+export const sendPaymentConfirmationEmail = async (
+  to: string,
+  details: {
+    name: string;
+    item: string; // exam title or package name
+    amount: string; // e.g. "999"
+    paymentId: string;
+    paidOn: string;
+  },
+) => {
+  try {
+    const html = await render(
+      <PaymentConfirmationEmail
+        name={details.name}
+        course={details.item}
+        amount={details.amount}
+        paymentId={details.paymentId}
+        paidOn={details.paidOn}
+      />,
+    );
+
+    const { data, error } = await resend.emails.send({
+      from: process.env.FROM_EMAIL!,
+      to,
+      subject: "Payment Successful - PrelimsPass",
+      html,
+    });
+
+    if (error) {
+      console.error("PAYMENT EMAIL ERROR:", error);
+      return;
+    }
+    console.log("Payment email sent:", data?.id);
+  } catch (error) {
+    console.error("PAYMENT EMAIL ERROR:", error);
   }
 };

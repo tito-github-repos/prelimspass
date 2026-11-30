@@ -1,3 +1,4 @@
+//src\utils\examAccess.ts
 import { prisma } from "@/lib/db";
 
 export type LockReason = "paid_plan" | "theme_purchase" | null;
