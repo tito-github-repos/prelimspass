@@ -1060,7 +1060,7 @@ export default function StudentDashboard() {
                   textAlign: { xs: "center", sm: "left" },
                 }}
               >
-                Theme Based Practice Exams
+                Available Practice Exams
               </Typography>
             </Box>
 
@@ -1118,7 +1118,7 @@ export default function StudentDashboard() {
                     fontSize: { xs: 13, sm: 14 },
                   }}
                 >
-                  No theme based practice exams at the moment.
+                  No practice exams at the moment.
                 </Typography>
               )}
             </Box>

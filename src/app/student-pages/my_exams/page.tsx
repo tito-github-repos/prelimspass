@@ -463,7 +463,7 @@ export default function MyExamsPage() {
               mt: 0.5,
             }}
           >
-            Practice, evaluate and improve with our wide range of tests.
+            Practice, evaluate and improve with our wide range of Exams.
           </Typography>
         </Box>
 
@@ -495,7 +495,7 @@ export default function MyExamsPage() {
                 Go Premium for Unlimited Access
               </Typography>
               <Typography sx={{ fontSize: 12.5, color: TEXT_SECONDARY }}>
-                Unlock all mock tests and detailed analytics.
+                Unlock all Mock Exams and detailed analytics.
               </Typography>
             </Box>
           </Box>
