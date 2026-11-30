@@ -24,14 +24,21 @@ export async function getStudentAccess(
       select: { is_paid_user: true },
     }),
     prisma.exam_purchases.findMany({
-      where: { student_id: studentId, status: "paid" },
+      where: {
+        student_id: studentId,
+        status: "paid",
+        purchase_type: "theme_practice", // mock_package rows have no exam_id
+        exam_id: { not: null },
+      },
       select: { exam_id: true },
     }),
   ]);
 
   return {
     isPaidUser: details?.is_paid_user ?? false,
-    purchasedExamIds: new Set(purchases.map((p) => p.exam_id)),
+    purchasedExamIds: new Set<number>(
+      purchases.flatMap((p) => (p.exam_id !== null ? [p.exam_id] : [])),
+    ),
   };
 }
 
@@ -45,14 +52,15 @@ export function getLockInfo(
     return { isLocked: false, lockReason: null };
   }
 
-  // 3. Theme practice exam: needs a paid purchase of THIS exam
+  // 2. Theme practice exam: needs a paid purchase of THIS exam
+  //    (is_paid_user does NOT unlock it)
   if (exam.is_theme_100) {
     return access.purchasedExamIds.has(exam.exam_id)
       ? { isLocked: false, lockReason: null }
       : { isLocked: true, lockReason: "theme_purchase" };
   }
 
-  // 2. Every other exam (mock bundle, normal practice): needs a paid user
+  // 3. Every other exam (mock bundle, normal practice): needs a paid user
   return access.isPaidUser
     ? { isLocked: false, lockReason: null }
     : { isLocked: true, lockReason: "paid_plan" };
