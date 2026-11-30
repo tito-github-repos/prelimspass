@@ -26,6 +26,24 @@ function getExamState(exam: any) {
   return "available";
 }
 
+// Lock rules:
+//  - is_free = true                                   -> always unlocked
+//  - is_theme_100 = true                              -> unlocked only if exam_purchases
+//                                                        has a row with status "paid"
+//                                                        for this student + exam
+//                                                        (is_paid_user does NOT unlock it)
+//  - is_theme_100 = false + is_paid_user = true       -> unlocked
+//  - everything else                                  -> locked
+function isExamLocked(
+  exam: any,
+  isPaidUser: boolean,
+  purchasedExamIds: Set<number>,
+) {
+  if (exam.is_free) return false;
+  if (exam.is_theme_100) return !purchasedExamIds.has(exam.exam_id);
+  return !isPaidUser;
+}
+
 export async function GET(req: Request) {
   try {
     const authHeader = req.headers.get("authorization");
@@ -56,6 +74,13 @@ export async function GET(req: Request) {
       select: { is_paid_user: true },
     });
     const isPaidUser = studentDetails?.is_paid_user ?? false;
+
+    // Theme-100 exams the student has paid for (₹99 each)
+    const paidPurchases = await prisma.exam_purchases.findMany({
+      where: { student_id: studentId, status: "paid" },
+      select: { exam_id: true },
+    });
+    const purchasedExamIds = new Set(paidPurchases.map((p) => p.exam_id));
 
     /* ======================================================
        SINGLE EXAM META (START EXAM)
@@ -124,7 +149,7 @@ export async function GET(req: Request) {
           startDate: exam.scheduled_start,
           endDate: exam.scheduled_end,
           points: String(exam.total_marks ?? 0),
-          isLocked: !(exam.is_free || isPaidUser),
+          isLocked: isExamLocked(exam, isPaidUser, purchasedExamIds),
         },
       });
     }
@@ -132,8 +157,19 @@ export async function GET(req: Request) {
     /* ======================================================
        AVAILABLE EXAMS LIST (My Exams page + dashboard)
     ====================================================== */
+    // Rules:
+    //  - is_pyq = false for everything
+    //  - mock / live exams: show all
+    //  - practice exams: show only is_theme_100 = true
     const allExams = await prisma.exams.findMany({
-      where: { is_active: true, is_pyq: false },
+      where: {
+        is_active: true,
+        is_pyq: false,
+        OR: [
+          { exam_type: { not: "practice" } },
+          { exam_type: "practice", is_theme_100: true },
+        ],
+      },
       orderBy: { created_at: "desc" },
     });
 
@@ -215,7 +251,9 @@ export async function GET(req: Request) {
         startDate: exam.scheduled_start,
         endDate: exam.scheduled_end,
         points: String(exam.total_marks ?? 0),
-        isLocked: !(exam.is_free || isPaidUser),
+        isLocked: isExamLocked(exam, isPaidUser, purchasedExamIds),
+        isFree: exam.is_free,
+        isTheme100: exam.is_theme_100,
         subjects: subjectMap
           ? Array.from(subjectMap, ([id, name]) => ({ id, name }))
           : [],

@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyToken } from "@/utils/auth";
 import { shuffleArray } from "@/utils/shuffle";
+import { checkExamAccess } from "@/utils/examAccess";
 
 /* --------------------------------------------------
    Helper: Can student take exam now?
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
     if (!authHeader?.startsWith("Bearer ")) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
     if (!decoded || decoded.role !== "student") {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -53,46 +54,77 @@ export async function GET(req: Request) {
     if (!examId || !attemptId) {
       return NextResponse.json(
         { success: false, message: "Exam ID and Attempt ID required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const examIdNum = Number(examId);
     const attemptIdNum = Number(attemptId);
 
-    /* ---------- CHECK ASSIGNMENT ---------- */
-    const assignmentRow = await prisma.exam_assignment_students.findFirst({
-      where: {
-        student_id: studentId,
-        assignment: { exam_id: examIdNum },
-      },
-      include: {
-        assignment: {
-          include: {
-            exam: {
-              include: { exam_subject_configs: true },
-            },
-          },
-        },
-      },
-    });
-
-    if (!assignmentRow) {
+    /* ---------- CHECK ACCESS (free / paid / theme purchase) ---------- */
+    const access = await checkExamAccess(studentId, examIdNum);
+    if (!access.ok) {
       return NextResponse.json(
-        { success: false, message: "Exam not assigned" },
-        { status: 403 }
+        {
+          success: false,
+          message: access.message,
+          lockReason: access.lockReason,
+        },
+        { status: access.status },
       );
     }
 
-    const assignment = assignmentRow.assignment;
-    const exam = assignment.exam;
+    /* ---------- CHECK ATTEMPT BELONGS TO THIS STUDENT + EXAM ---------- */
+    const attempt = await prisma.student_exam_attempts.findFirst({
+      where: {
+        attempt_id: attemptIdNum,
+        student_id: studentId,
+        exam_id: examIdNum,
+      },
+      select: { attempt_id: true },
+    });
+
+    if (!attempt) {
+      return NextResponse.json(
+        { success: false, message: "Attempt not found" },
+        { status: 403 },
+      );
+    }
+
+    /* ---------- LOAD EXAM ---------- */
+    const exam = await prisma.exams.findUnique({
+      where: { exam_id: examIdNum },
+      include: { exam_subject_configs: true },
+    });
+
+    if (!exam) {
+      return NextResponse.json(
+        { success: false, message: "Exam not found" },
+        { status: 404 },
+      );
+    }
 
     if (!canTakeExam(exam)) {
       return NextResponse.json(
         { success: false, message: "Exam not available now" },
-        { status: 403 }
+        { status: 403 },
       );
     }
+
+    /* ---------- SHUFFLE SETTING ----------
+       Only exams that admin assigned manually in the past have a shuffle
+       setting. Every other exam: no shuffle. */
+    const legacyAssignment = await prisma.exam_assignment_students.findFirst({
+      where: {
+        student_id: studentId,
+        assignment: { exam_id: examIdNum },
+      },
+      select: {
+        assignment: { select: { shuffle_questions: true } },
+      },
+    });
+    const shuffleQuestions =
+      legacyAssignment?.assignment.shuffle_questions ?? false;
 
     /* --------------------------------------------------
        CHECK IF QUESTIONS ALREADY STORED
@@ -112,7 +144,7 @@ export async function GET(req: Request) {
         totalQuestions: storedQuestions.length,
         points: exam.total_marks,
         examType: exam.exam_type,
-        shuffle: assignment.shuffle_questions,
+        shuffle: shuffleQuestions,
         questions: storedQuestions.map((q) => ({
           id: q.questions.question_id,
           text: q.questions.question_text,
@@ -164,13 +196,13 @@ export async function GET(req: Request) {
             { id: "C", text: q.option_c },
             { id: "D", text: q.option_d },
           ].filter((o) => o.text),
-        }))
+        })),
       );
     }
 
     /* ---------- SHUFFLE ---------- */
 
-    if (assignment.shuffle_questions) {
+    if (shuffleQuestions) {
       questions = shuffleArray(questions);
       questions = questions.map((q) => ({
         ...q,
@@ -199,7 +231,7 @@ export async function GET(req: Request) {
       totalQuestions: questions.length,
       points: exam.total_marks,
       examType: exam.exam_type,
-      shuffle: assignment.shuffle_questions,
+      shuffle: shuffleQuestions,
       questions,
     };
 
@@ -214,13 +246,12 @@ export async function GET(req: Request) {
       success: true,
       data: responseData,
     });
-
   } catch (error) {
     console.error("Take exam API error:", error);
 
     return NextResponse.json(
       { success: false, message: "Failed to load exam" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
