@@ -1039,7 +1039,8 @@ export default function StudentDashboard() {
                       locked={exam.isLocked ?? !isPaidUser}
                       isStarting={
                         startingExamId === exam.id ||
-                        refreshingExamId === "mock"
+                        (refreshingExamId === "mock" &&
+                          (exam.isLocked ?? !isPaidUser))
                       }
                       onStart={() => startExam(exam.id, exam.examType)}
                       onUpgrade={() => {
