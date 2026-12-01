@@ -259,7 +259,6 @@ export default function MyExamsPage() {
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeExamId, setUpgradeExamId] = useState<number | null>(null); // FIX
   const [upgradeExamTitle, setUpgradeExamTitle] = useState("");
-  const [upgradePrice, setUpgradePrice] = useState<number | null>(null); // FIX
   const [upgradeIsTheme100, setUpgradeIsTheme100] = useState(false);
 
   useEffect(() => {
@@ -386,7 +385,6 @@ export default function MyExamsPage() {
   const openMockPackageDialog = () => {
     setUpgradeExamId(null);
     setUpgradeExamTitle("");
-    setUpgradePrice(null);
     setUpgradeIsTheme100(false);
     setUpgradeOpen(true);
   };
@@ -945,12 +943,9 @@ export default function MyExamsPage() {
                     onClick={() => {
                       if (locked) {
                         // Free user: show the upgrade popup instead of redirecting.
-                        // FIX: pass exam id + price, and don't require examType === "practice"
+                        // FIX: pass exam id, and don't require examType === "practice"
                         setUpgradeExamId(exam.id);
                         setUpgradeExamTitle(exam.title);
-                        setUpgradePrice(
-                          exam.price != null ? Number(exam.price) : null,
-                        );
                         setUpgradeIsTheme100(!!exam.isTheme100);
                         setUpgradeOpen(true);
                       } else {
@@ -1038,7 +1033,6 @@ export default function MyExamsPage() {
         examId={upgradeExamId}
         examTitle={upgradeExamTitle}
         isTheme100={upgradeIsTheme100}
-        price={upgradePrice}
         onPaid={() =>
           refreshExamsAfterPayment(upgradeIsTheme100 ? upgradeExamId : null)
         }
