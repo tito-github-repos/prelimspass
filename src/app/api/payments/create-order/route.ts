@@ -139,6 +139,20 @@ export async function POST(req: Request) {
       },
     };
 
+    /* ---------- notes shown on the Razorpay dashboard (name + email from users table) ---------- */
+    const studentName =
+      `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim() ||
+      "Student";
+
+    const orderNotes = {
+      website: "PrelimsPass",
+      type,
+      examId: examIdForRow ? String(examIdForRow) : "",
+      studentId: String(studentId),
+      student_name: studentName,
+      student_email: student.email ?? "",
+    };
+
     /* ---------- an open (CREATED) row for this student + item? ---------- */
     const existing = await prisma.exam_purchases.findFirst({
       where: {
@@ -181,6 +195,17 @@ export async function POST(req: Request) {
             where: { purchase_id: existing.purchase_id },
             data: { attempts: { increment: 1 } },
           });
+
+          // make sure a reused order also carries the latest notes
+          // (older orders were created before name/email were added)
+          try {
+            await razorpay.orders.edit(existing.razorpay_order_id, {
+              notes: orderNotes,
+            });
+          } catch (err) {
+            console.error("Could not update order notes:", err);
+          }
+
           return NextResponse.json({
             ...base,
             orderId: existing.razorpay_order_id,
@@ -211,14 +236,7 @@ export async function POST(req: Request) {
       amount: amountPaise,
       currency: "INR",
       receipt: `rcpt_${studentId}_${Date.now()}`,
-      notes: {
-        name: base.prefill.name,
-        email: student.email,
-        website: "PrelimsPass",
-        type,
-        examId: examIdForRow ? String(examIdForRow) : "",
-        studentId: String(studentId),
-      },
+      notes: orderNotes,
     });
 
     await prisma.exam_purchases.create({
