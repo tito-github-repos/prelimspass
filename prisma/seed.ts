@@ -2,6 +2,7 @@
 //
 // Creates one default admin user and one default student user (with a
 // linked student_details row) so the app isn't locked-out after a DB reset.
+// Also seeds the default subjects + topics (normal and PYQ).
 //
 // Run after `npx prisma db push --force-reset` (or migrate reset) + `npx prisma generate`:
 //   npx prisma db seed
@@ -13,6 +14,7 @@
 
 import { PrismaClient } from "../src/generated/prisma";
 import bcrypt from "bcryptjs"; // swap to "bcrypt" here + in imports if that's what your auth route uses
+import { seedSubjects } from "./seed-subjects"; // <-- NEW: subjects + topics
 
 const prisma = new PrismaClient();
 
@@ -82,6 +84,11 @@ async function main() {
 
   console.log(`✅ Student user restored -> id: ${student.user_id}, email: ${student.email}`);
   console.log(`   Her existing password still works - hash was carried over as-is.`);
+
+  // ---------------------------------------------------------
+  // 3. Subjects + topics (6 normal + 6 PYQ subjects, 164 topics)
+  // ---------------------------------------------------------
+  await seedSubjects(prisma); // <-- NEW
 }
 
 main()
