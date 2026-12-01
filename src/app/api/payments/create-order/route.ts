@@ -60,7 +60,6 @@ export async function POST(req: Request) {
           is_theme_100: true,
           is_free: true,
           is_pyq: true,
-          price: true,
         },
       });
 
@@ -93,7 +92,8 @@ export async function POST(req: Request) {
         );
       }
 
-      amountRupees = exam.price ? Number(exam.price) : THEME_DEFAULT_PRICE;
+      // price is maintained in config/pricing.ts only, not in the exams table
+      amountRupees = THEME_DEFAULT_PRICE;
       examIdForRow = exam.exam_id;
     } else {
       const details = await prisma.student_details.findUnique({

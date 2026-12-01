@@ -729,9 +729,14 @@ export default function ExamHistoryPage() {
                   const resultsAvailable = isResultsAvailable(exam);
                   const resultsAvailableTimeString =
                     getResultsAvailableTime(exam);
+                  // No retake limit any more: practice and mock exams can be
+                  // retaken any number of times. The old rule is kept below
+                  // (commented) for reference.
+                  // const showRetake =
+                  //   exam.canRetake ||
+                  //   (exam.hasReachedRetakeLimit && exam.examType === "mock");
                   const showRetake =
-                    exam.canRetake ||
-                    (exam.hasReachedRetakeLimit && exam.examType === "mock");
+                    exam.canRetake || exam.hasReachedRetakeLimit;
                   const showAttemptHistory = exam.examType !== "live";
                   const meta = TYPE_META[exam.examType];
                   const TypeIcon = meta.icon;
@@ -820,6 +825,7 @@ export default function ExamHistoryPage() {
                           alignItems="center"
                           sx={{ flexWrap: "nowrap" }}
                         >
+                          {/* Old Retake button (mock retake limit: tooltip + disabled), kept for reference:
                           {showRetake && (
                             <Tooltip
                               title={
@@ -868,6 +874,42 @@ export default function ExamHistoryPage() {
                                 </Button>
                               </span>
                             </Tooltip>
+                          )}
+                          */}
+
+                          {showRetake && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              disabled={retakeLoadingExamId === exam.examId}
+                              onClick={() =>
+                                takeExam(
+                                  exam.attemptId,
+                                  exam.examId,
+                                  exam.examType,
+                                )
+                              }
+                              sx={{
+                                textTransform: "none",
+                                whiteSpace: "nowrap",
+                                borderColor: "#d97706",
+                                color: "#d97706",
+                                fontSize: 12,
+                                fontWeight: 600,
+                                "&:hover": {
+                                  backgroundColor: "#fffbeb",
+                                  borderColor: "#d97706",
+                                },
+                                "&.Mui-disabled": {
+                                  borderColor: "#e2e8f0",
+                                  color: "#cbd5e1",
+                                },
+                              }}
+                            >
+                              {retakeLoadingExamId === exam.examId
+                                ? "Loading..."
+                                : "Retake"}
+                            </Button>
                           )}
 
                           <Tooltip
