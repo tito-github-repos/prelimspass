@@ -209,6 +209,8 @@ const StudentProgressPage = () => {
   const [examType, setExamType] = useState<string>("all");
   const [quickFilter, setQuickFilter] = useState<string>("7d");
   const [graphLoading, setGraphLoading] = useState<boolean>(false);
+  // (no longer shown on hover - the tooltip only shows accuracy now - but kept
+  // in case the exam name is needed again)
   const [examNames, setExamNames] = useState<Record<string, string>>({});
 
   // Applies the current brand color to whatever raw data is in graphData,
@@ -270,16 +272,20 @@ const StudentProgressPage = () => {
             return date;
           },
           label: function (context: any) {
-            const date = context.label;
-            const examName = examNames[date];
-            const accuracy = context.parsed.y;
+            // Only the accuracy is shown on hover (exam name removed).
+            return "Accuracy: " + context.parsed.y + "%";
 
-            let label = "Accuracy: " + accuracy + "%";
-            if (examName) {
-              label += "\nExam: " + examName;
-            }
-
-            return label;
+            // Old version that also showed the exam name:
+            // const date = context.label;
+            // const examName = examNames[date];
+            // const accuracy = context.parsed.y;
+            //
+            // let label = "Accuracy: " + accuracy + "%";
+            // if (examName) {
+            //   label += "\nExam: " + examName;
+            // }
+            //
+            // return label;
           },
         },
       },
@@ -579,20 +585,23 @@ const StudentProgressPage = () => {
       const avgScore =
         totalExams > 0 ? Number((sumPercentage / totalExams).toFixed(2)) : 0;
 
-      // Overall Accuracy: Total Correct / Total Attempted (Correct + Wrong)
-      const totalCorrect = filteredAttempts.reduce(
-        (sum, exam) => sum + Number(exam.correctAnswers),
-        0,
-      );
-      const totalWrong = filteredAttempts.reduce(
-        (sum, exam) => sum + Number(exam.wrongAnswers),
-        0,
-      );
-      const totalAttempted = totalCorrect + totalWrong;
-      const overallAccuracy =
-        totalAttempted > 0
-          ? Number(((totalCorrect / totalAttempted) * 100).toFixed(2))
-          : 0;
+      // Overall Accuracy is now taken from the same API as the Performance
+      // Trend graph (see the effect below), so the card and the graph always
+      // agree. The old calculation from correct / wrong answers is kept here
+      // for reference:
+      // const totalCorrect = filteredAttempts.reduce(
+      //   (sum, exam) => sum + Number(exam.correctAnswers || 0),
+      //   0,
+      // );
+      // const totalWrong = filteredAttempts.reduce(
+      //   (sum, exam) => sum + Number(exam.wrongAnswers || 0),
+      //   0,
+      // );
+      // const totalAttempted = totalCorrect + totalWrong;
+      // const overallAccuracy =
+      //   totalAttempted > 0
+      //     ? Number(((totalCorrect / totalAttempted) * 100).toFixed(2))
+      //     : 0;
 
       // Passed / Failed exams (based on 33% pass rule)
       const passedExams = filteredAttempts.filter((exam) => {
@@ -604,15 +613,69 @@ const StudentProgressPage = () => {
       }).length;
       const failedExams = totalExams - passedExams;
 
-      setStats({
+      // overallAccuracy is set separately (from the graph API), so keep it as is
+      setStats((prev) => ({
+        ...prev,
         averageScore: avgScore,
-        overallAccuracy: overallAccuracy,
         examsTaken: totalExams,
         passed: passedExams,
         failed: failedExams,
-      });
+      }));
+      // setStats({
+      //   averageScore: avgScore,
+      //   overallAccuracy: overallAccuracy,
+      //   examsTaken: totalExams,
+      //   passed: passedExams,
+      //   failed: failedExams,
+      // });
     }
   }, [attempts, examType]);
+
+  // Overall Accuracy card: average of the same per-exam accuracy values the
+  // Performance Trend graph plots (latest attempt per exam, PYQ excluded),
+  // over all time and for the selected exam type. The date filter above only
+  // affects the graph, not this card.
+  useEffect(() => {
+    const fetchOverallAccuracy = async () => {
+      try {
+        const token =
+          localStorage.getItem("token") || sessionStorage.getItem("token");
+        const dateRange = calculateDateRange("all");
+        const params = new URLSearchParams({
+          examType: examType,
+          fromDate: dateRange.from,
+          toDate: dateRange.to,
+        });
+
+        const response = await fetch(
+          `/api/students/performance-trend-graph?${params}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+        const result = await response.json();
+
+        if (result.success) {
+          const list: any[] = result.data;
+          const average =
+            list.length > 0
+              ? list.reduce((sum, item) => sum + Number(item.accuracy || 0), 0) /
+                list.length
+              : 0;
+          setStats((prev) => ({
+            ...prev,
+            overallAccuracy: Number(average.toFixed(2)),
+          }));
+        }
+      } catch (error) {
+        console.error("Error fetching overall accuracy:", error);
+      }
+    };
+
+    fetchOverallAccuracy();
+  }, [examType]);
 
   const getLatestAttempts = (attempts: any[]) => {
     const examMap: Record<number, any> = {};

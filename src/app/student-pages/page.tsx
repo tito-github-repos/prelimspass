@@ -458,6 +458,9 @@ export default function StudentDashboard() {
   const [availableExams, setAvailableExams] = useState<any[]>([]);
   const [upcomingLiveExams, setUpcomingLiveExams] = useState<any[]>([]);
   const [completedExams, setCompletedExams] = useState<any[]>([]);
+  // Overall accuracy from the same API the Progress page graph uses
+  // (null until it has loaded, then the old calculation is used as a fallback)
+  const [overallAccuracy, setOverallAccuracy] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   // Tracks which exam's "Start Now" button is mid-flight, so we can disable
   // just that button and show a spinner instead of a page-wide loading state.
@@ -546,6 +549,32 @@ export default function StudentDashboard() {
         if (completedData.success) {
           setCompletedExams(completedData.data);
         }
+
+        // Overall accuracy: average of the per-exam accuracy the Progress page
+        // graph plots (latest attempt per exam, PYQ excluded), over all time.
+        const accuracyParams = new URLSearchParams({
+          examType: "all",
+          fromDate: new Date(2000, 0, 1).toISOString(),
+          toDate: new Date().toISOString(),
+        });
+        const accuracyResponse = await fetch(
+          `/api/students/performance-trend-graph?${accuracyParams}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        const accuracyData = await accuracyResponse.json();
+        if (accuracyData.success) {
+          const list: any[] = accuracyData.data;
+          const average =
+            list.length > 0
+              ? list.reduce(
+                  (sum, item) => sum + Number(item.accuracy || 0),
+                  0,
+                ) / list.length
+              : 0;
+          setOverallAccuracy(Number(average.toFixed(2)));
+        }
       } catch (error) {
         console.error("Failed to fetch exams:", error);
       } finally {
@@ -599,6 +628,10 @@ export default function StudentDashboard() {
   };
 
   const calculateOverallAccuracy = () => {
+    // Same value as the Progress page's Overall Accuracy card
+    if (overallAccuracy !== null) return `${overallAccuracy}%`;
+
+    // Fallback while the accuracy is still loading (old calculation)
     let totalCorrect = 0;
     let totalQuestions = 0;
     completedExams.forEach((exam) => {
