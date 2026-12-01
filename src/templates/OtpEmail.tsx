@@ -3,7 +3,9 @@ import {
   Container,
   Head,
   Heading,
+  Hr,
   Html,
+  Link,
   Preview,
   Section,
   Text,
@@ -12,6 +14,11 @@ import {
 interface OtpEmailProps {
   otp: string;
 }
+
+const GREEN = "#0f7a35";
+
+const SITE_URL = "https://prelimspass.com";
+const CONTACT_URL = "https://www.prelimspass.com/contacts";
 
 export default function OtpEmail({ otp }: OtpEmailProps) {
   return (
@@ -108,22 +115,38 @@ export default function OtpEmail({ otp }: OtpEmailProps) {
             account is still secure.
           </Text>
 
-          <Section
+          <Hr style={{ borderColor: "#e6e9ee", margin: "0 0 14px" }} />
+
+          <Text
             style={{
-              borderTop: "1px solid #e5e7eb",
-              paddingTop: "20px",
+              color: "#7f8c8d",
+              fontSize: "12.5px",
+              lineHeight: "1.5",
+              margin: 0,
             }}
           >
-            <Text
-              style={{
-                fontSize: "12px",
-                color: "#94a3b8",
-                margin: 0,
-              }}
+            If you have any queries, please feel free to{" "}
+            <Link href={CONTACT_URL} style={{ color: GREEN, fontWeight: 700 }}>
+              contact us
+            </Link>
+            .
+          </Text>
+
+          <Text
+            style={{
+              color: "#94a3b8",
+              fontSize: "12px",
+              textAlign: "center",
+              margin: "20px 0 0",
+            }}
+          >
+            <Link
+              href={SITE_URL}
+              style={{ color: GREEN, fontSize: "13px", fontWeight: 700 }}
             >
-              PrelimsPass · UPSC Preparation Platform
-            </Text>
-          </Section>
+              prelimspass.com
+            </Link>
+          </Text>
         </Container>
       </Body>
     </Html>
