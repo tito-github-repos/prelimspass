@@ -141,8 +141,6 @@ interface UpgradeDialogProps {
   examTitle?: string;
   /** true = theme-100 practice exam, false = mock package */
   isTheme100?: boolean;
-  /** price sent by the API for this exam (theme exams only) */
-  price?: number | null;
   /** called after a successful payment (default: reload the page) */
   onPaid?: () => void;
 }
@@ -153,15 +151,13 @@ export default function UpgradeDialog({
   examId = null,
   examTitle,
   isTheme100 = false,
-  price = null,
   onPaid,
 }: UpgradeDialogProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const amount = isTheme100
-    ? (price ?? THEME_DEFAULT_PRICE)
-    : MOCK_PACKAGE_PRICE;
+  // Prices come only from config/pricing.ts (same values the server charges)
+  const amount = isTheme100 ? THEME_DEFAULT_PRICE : MOCK_PACKAGE_PRICE;
 
   const getToken = () =>
     localStorage.getItem("token") || sessionStorage.getItem("token");

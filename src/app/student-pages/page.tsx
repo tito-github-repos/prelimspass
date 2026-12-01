@@ -474,7 +474,6 @@ export default function StudentDashboard() {
   // FIX: the dialog needs the exam id + price to create a theme-exam order
   const [upgradeExamId, setUpgradeExamId] = useState<number | null>(null);
   const [upgradeExamTitle, setUpgradeExamTitle] = useState("");
-  const [upgradePrice, setUpgradePrice] = useState<number | null>(null);
   // true => theme-100 practice exam (₹99), false => mock package (₹999)
   const [upgradeIsTheme100, setUpgradeIsTheme100] = useState(false);
   const formatDate = (dateString: string) => {
@@ -1044,10 +1043,9 @@ export default function StudentDashboard() {
                       }
                       onStart={() => startExam(exam.id, exam.examType)}
                       onUpgrade={() => {
-                        // mock => ₹999 package (no exam id / price needed)
+                        // mock => mock package (no exam id needed)
                         setUpgradeExamId(null);
                         setUpgradeExamTitle(exam.title);
-                        setUpgradePrice(null);
                         setUpgradeIsTheme100(false);
                         setUpgradeOpen(true);
                       }}
@@ -1154,12 +1152,9 @@ export default function StudentDashboard() {
                       }
                       onStart={() => startExam(exam.id, exam.examType)}
                       onUpgrade={() => {
-                        // theme-100 practice => pass exam id + price to the dialog
+                        // theme-100 practice => pass the exam id to the dialog
                         setUpgradeExamId(exam.id);
                         setUpgradeExamTitle(exam.title);
-                        setUpgradePrice(
-                          exam.price != null ? Number(exam.price) : null,
-                        );
                         setUpgradeIsTheme100(true);
                         setUpgradeOpen(true);
                       }}
@@ -1286,7 +1281,6 @@ export default function StudentDashboard() {
         examId={upgradeExamId}
         examTitle={upgradeExamTitle}
         isTheme100={upgradeIsTheme100}
-        price={upgradePrice}
         onPaid={() =>
           refreshExamsAfterPayment(upgradeIsTheme100 ? upgradeExamId : null)
         }
