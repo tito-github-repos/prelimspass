@@ -45,7 +45,8 @@ const TYPE_STYLES: Record<
   string,
   { bg: string; color: string; label: string }
 > = {
-  practice: { bg: "#e6f4ea", color: "#1a7a3c", label: "Practice" },
+  // practice = blue (same as the dashboard's practice exam icon)
+  practice: { bg: "#3b82f61a", color: "#3b82f6", label: "Practice" },
   mock: { bg: "#fff4e0", color: "#b8720a", label: "Mock" },
   live: { bg: "#eef0ff", color: "#5b5bf0", label: "Live" },
 };
