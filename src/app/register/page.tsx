@@ -209,7 +209,7 @@ export default function Register() {
   const handleBack = () => setActiveStep((prev) => prev - 1);
 
   const highlights = [
-    "Access to hundreds of practice exams",
+    "Unlimited access to 30 mock exams.",
     "Detailed performance analytics",
     "Progress tracking and certificates",
     "24/7 availability from any device",
