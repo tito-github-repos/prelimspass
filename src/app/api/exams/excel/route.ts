@@ -207,7 +207,7 @@ export async function POST(req: Request) {
 
         return created;
       },
-      { timeout: 60000, maxWait: 10000 },
+      { timeout: 120000, maxWait: 120000 },
     );
 
     return NextResponse.json({ success: true, examId: exam.exam_id });

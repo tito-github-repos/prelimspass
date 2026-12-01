@@ -418,6 +418,16 @@ export default function MyExamsPage() {
   const mockExams = availableExams.filter((exam) => exam.examType === "mock");
   const liveExams = availableExams.filter((exam) => exam.examType === "live");
 
+  // "Go Premium" banner: visible by default, hidden once the mock package is
+  // active (no locked mock exams left), and shown again when the plan expires
+  // and the API starts returning the mock exams as locked.
+  // While the list is still loading, fall back to the auth flag so a paid user
+  // doesn't see the banner flash.
+  const hasLockedMockExams = availableExams.some(
+    (exam) => exam.examType === "mock" && (exam.isLocked ?? !isPaidUser),
+  );
+  const showPremiumBanner = loading ? !isPaidUser : hasLockedMockExams;
+
   // Filter by active tab + subject + search text
   const filteredExams = useMemo(() => {
     let list = availableExams;
@@ -497,7 +507,7 @@ export default function MyExamsPage() {
           </Typography>
         </Box>
 
-        {!isPaidUser && (
+        {showPremiumBanner && (
         <Card
           sx={{
             display: "flex",
@@ -767,11 +777,15 @@ export default function MyExamsPage() {
               status !== "Ended" &&
               isStartEnabled(exam.startDate, exam.endDate, exam.examType);
             const subjectLabel = getSubjectLabel(exam);
-            // true while this row is starting OR being refreshed after a payment
+            // true while this row is starting OR being refreshed after a payment.
+            // After a mock-package payment only the exams that were locked show the
+            // spinner; free / already-unlocked mock exams stay untouched.
             const busy =
               startingExamId === exam.id ||
               refreshingExamId === exam.id ||
-              (refreshingExamId === "mock" && exam.examType === "mock");
+              (refreshingExamId === "mock" &&
+                exam.examType === "mock" &&
+                locked);
 
             return (
               <Box
