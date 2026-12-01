@@ -2,6 +2,7 @@ import Providers from "./providers";
 import SessionManager from "../components/SessionManager";
 import "./globals.css";
 import { Metadata } from "next";
+import DisableCopy from "./components/DisableCopy";
 
 export const metadata: Metadata = {
   title: "Prelimspass WriteRight Training",
@@ -29,6 +30,7 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
+          <DisableCopy />
           <SessionManager>{children}</SessionManager>
         </Providers>
       </body>
