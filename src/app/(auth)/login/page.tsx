@@ -189,7 +189,7 @@ export default function Login() {
     {
       icon: <MenuBookOutlined sx={{ color: "#fff", fontSize: 15 }} />,
       title: "Practice Unlimited MCQs",
-      subtitle: "Topic-wise & Subject-wise Tests",
+      subtitle: "Topic-wise & Subject-wise & Dificulty-wise Tests",
     },
     {
       icon: <TrendingUpOutlined sx={{ color: "#fff", fontSize: 15 }} />,

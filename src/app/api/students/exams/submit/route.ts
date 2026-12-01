@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     // ---------------- AUTH ----------------
     let studentId: number | null = null;
     const authHeader = req.headers.get("authorization");
-    
+
     if (authHeader?.startsWith("Bearer ")) {
       const decoded = verifyToken(authHeader.substring(7));
       if (decoded && decoded.role === "student") {
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // ---------------- VALIDATE ATTEMPT ----------------
+    // ---------------- VALIDATE ATTEMPT (fast path) ----------------
     const attempt = await prisma.student_exam_attempts.findFirst({
       where: {
         attempt_id: parsedAttemptId,
@@ -79,6 +79,7 @@ export async function POST(req: Request) {
         return NextResponse.json({
           success: true,
           message: "Already submitted",
+          alreadySubmitted: true,
           attemptId: parsedAttemptId,
         });
       }
@@ -101,24 +102,21 @@ export async function POST(req: Request) {
       );
     }
 
-    // ---------------- SAVE ANSWERS ----------------
-    // Fetch all relevant questions once
+    // ---------------- LOOK UP CORRECT ANSWERS (read-only) ----------------
     const questionRecords = await prisma.questions.findMany({
       where: { question_id: { in: Object.keys(answers).map(Number) } },
       select: { question_id: true, correct_answer: true },
     });
 
-    // Map for quick lookup
     const questionMap = new Map<number, string>();
     questionRecords.forEach((q) =>
       questionMap.set(q.question_id, q.correct_answer ?? ""),
     );
 
-    // Prepare answer data
     const answerData = Object.entries(answers).map(
       ([questionId, selectedAnswer]) => {
         const qId = Number(questionId);
-        const correctAnswer = questionMap.get(qId) ?? ""; // ensure string
+        const correctAnswer = questionMap.get(qId) ?? "";
         const isCorrect = selectedAnswer === correctAnswer;
         const marksAwarded = selectedAnswer
           ? isCorrect
@@ -137,73 +135,110 @@ export async function POST(req: Request) {
       },
     );
 
-    // Insert all answers at once
-    await prisma.student_answers.createMany({
-      data: answerData,
-      skipDuplicates: true, // optional: prevents duplicate insert errors
-    });
-
-    // ---------------- FETCH ANSWERS WITH CORRECT KEY ----------------
-    const savedAnswers = await prisma.student_answers.findMany({
-      where: { attempt_id: parsedAttemptId },
-      include: {
-        question: { select: { correct_answer: true } },
-      },
-    });
-
-    // ---------------- EVALUATION ----------------
-    let correct = 0;
-    let wrong = 0;
-
-    savedAnswers.forEach((ans) => {
-      if (ans.selected_answer === ans.question.correct_answer) {
-        correct++;
-      } else if (ans.selected_answer) {
-        wrong++;
-      }
-    });
-
-    const answeredCount = savedAnswers.filter((a) => a.selected_answer).length;
-    const unanswered = totalQuestions - answeredCount;
-
-    const rawScore = correct * MARK_PER_Q - wrong * NEGATIVE;
-    const score = Number(Math.max(0, rawScore).toFixed(2));
-    const attempted = correct + wrong;
-
-    const accuracy =
-      attempted > 0 ? Number(((correct / attempted) * 100).toFixed(2)) : 0;
-
     const totalMarks = totalQuestions * MARK_PER_Q;
     const passMark = (totalMarks * PASS_PERCENTAGE) / 100;
-    const result = score >= passMark ? "pass" : "fail";
 
-    // ---------------- UPDATE ATTEMPT RESULT ----------------
-    await prisma.student_exam_attempts.update({
-      where: { attempt_id: parsedAttemptId },
-      data: {
-        status: "completed",
-        end_time: new Date(),
-        total_time_seconds: totalTimeTaken,
-        score: new Decimal(score),
-        correct_answers: correct,
-        wrong_answers: wrong,
-        unanswered,
-        accuracy: new Decimal(accuracy),
-        result, // make sure your schema has this column
+    // ---------------- SUBMIT (atomic, runs only once) ----------------
+    // Everything happens in one transaction:
+    //  1. Claim the attempt: in_progress -> completed. If two requests arrive
+    //     at the same time, only ONE gets count = 1, the other gets 0.
+    //  2. Save answers, calculate the score, update the attempt.
+    // If anything fails, the whole transaction rolls back and the attempt
+    // goes back to in_progress, so the student can submit again.
+    const outcome = await prisma.$transaction(
+      async (tx) => {
+        const claimed = await tx.student_exam_attempts.updateMany({
+          where: {
+            attempt_id: parsedAttemptId,
+            student_id: studentId!,
+            exam_id: parsedExamId,
+            status: "in_progress",
+          },
+          data: { status: "completed", end_time: new Date() },
+        });
+
+        // Someone else already submitted this attempt
+        if (claimed.count === 0) return null;
+
+        // Insert all answers at once
+        await tx.student_answers.createMany({
+          data: answerData,
+          skipDuplicates: true,
+        });
+
+        // Fetch answers with the correct key
+        const savedAnswers = await tx.student_answers.findMany({
+          where: { attempt_id: parsedAttemptId },
+          include: {
+            question: { select: { correct_answer: true } },
+          },
+        });
+
+        // Evaluation
+        let correct = 0;
+        let wrong = 0;
+
+        savedAnswers.forEach((ans) => {
+          if (ans.selected_answer === ans.question.correct_answer) {
+            correct++;
+          } else if (ans.selected_answer) {
+            wrong++;
+          }
+        });
+
+        const answeredCount = savedAnswers.filter(
+          (a) => a.selected_answer,
+        ).length;
+        const unanswered = totalQuestions - answeredCount;
+
+        const rawScore = correct * MARK_PER_Q - wrong * NEGATIVE;
+        const score = Number(Math.max(0, rawScore).toFixed(2));
+        const attempted = correct + wrong;
+
+        const accuracy =
+          attempted > 0 ? Number(((correct / attempted) * 100).toFixed(2)) : 0;
+
+        const result = score >= passMark ? "pass" : "fail";
+
+        await tx.student_exam_attempts.update({
+          where: { attempt_id: parsedAttemptId },
+          data: {
+            total_time_seconds: totalTimeTaken,
+            score: new Decimal(score),
+            correct_answers: correct,
+            wrong_answers: wrong,
+            unanswered,
+            accuracy: new Decimal(accuracy),
+            result,
+          },
+        });
+
+        return { correct, wrong, unanswered, score, result };
       },
-    });
+      { maxWait: 5000, timeout: 15000 },
+    );
+
+    // Another request won the race: treat as already submitted
+    if (!outcome) {
+      return NextResponse.json({
+        success: true,
+        message: "Already submitted",
+        alreadySubmitted: true,
+        attemptId: parsedAttemptId,
+      });
+    }
 
     // ---------------- RESPONSE ----------------
     return NextResponse.json({
       success: true,
       attemptId,
-      correct,
-      wrong,
-      unanswered,
-      score,
+      correct: outcome.correct,
+      wrong: outcome.wrong,
+      unanswered: outcome.unanswered,
+      score: outcome.score,
       totalMarks,
       passMark,
-      result,
+      result: outcome.result,
     });
   } catch (err) {
     console.error("Submit exam error:", err);
