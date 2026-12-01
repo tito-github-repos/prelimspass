@@ -188,7 +188,7 @@ export default function Login() {
   const features = [
     {
       icon: <MenuBookOutlined sx={{ color: "#fff", fontSize: 15 }} />,
-      title: "Practice Unlimited MCQs",
+      title: "Practice Unlimited PYQ MCQs",
       subtitle: "Topic-wise & Subject-wise & Dificulty-wise Tests",
     },
     {
