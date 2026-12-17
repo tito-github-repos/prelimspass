@@ -122,12 +122,13 @@ const ContactPage = () => {
             <Card className="map-card">
               <iframe
                 title="office-location"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888.8123456789!2d80.1985!3d13.0678!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a526f4d6c5c5c5c%3A0x5c5c5c5c5c5c5c5c!2sRamapuram%2C%20Chennai%2C%20Tamil%20Nadu%2C%20India!5e0!3m2!1sen!2sin!4v1640000000000!5m2!1sen!2sin"
+                src="https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d3887.111917626962!2d80.17557677367259!3d13.02854436363032!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1sB4%2C%20Lumiers%20Enclave%2C%20%235%2F1092%2C%20Giri%20Nagar%20Main%20Road%2C%20Ramapuram%2C%20Chennai%20-%20600089!5e0!3m2!1sen!2sin!4v1797505762623!5m2!1sen!2sin"
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}
                 allowFullScreen
                 loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
               />
             </Card>
           </Grid>
