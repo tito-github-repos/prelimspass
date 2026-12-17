@@ -161,11 +161,29 @@ const ContactPage = () => {
 
                   <Box>
                     <Typography className="info-heading">
-                      For Enquiry
+                      For Enquiry (WhatsApp)
                     </Typography>
 
                     <Typography className="info-text">
-                      +91 9499953257 , +91 9344271134
+                      <a
+                        href="https://wa.me/919499953257"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Chat on WhatsApp with +91 9499953257"
+                        style={{ color: "inherit", textDecoration: "underline" }}
+                      >
+                        +91 9499953257
+                      </a>
+                      {" , "}
+                      <a
+                        href="https://wa.me/919344271134"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Chat on WhatsApp with +91 9344271134"
+                        style={{ color: "inherit", textDecoration: "underline" }}
+                      >
+                        +91 9344271134
+                      </a>
                     </Typography>
                   </Box>
                 </Box>
@@ -180,7 +198,12 @@ const ContactPage = () => {
                     </Typography>
 
                     <Typography className="info-text">
-                      prelimspass@gmail.com
+                      <a
+                        href="mailto:prelimspass@gmail.com"
+                        style={{ color: "inherit", textDecoration: "underline" }}
+                      >
+                        prelimspass@gmail.com
+                      </a>
                     </Typography>
                   </Box>
                 </Box>
