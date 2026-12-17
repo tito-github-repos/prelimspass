@@ -25,8 +25,11 @@ import {
 } from "@mui/material";
 import { Visibility, VisibilityOff, CheckCircle } from "@mui/icons-material";
 import * as yup from "yup";
-import { Honeypot, TurnstileHandle, TurnstileWidget } from "../components/Turnstile";
-
+import {
+  Honeypot,
+  TurnstileHandle,
+  TurnstileWidget,
+} from "../components/Turnstile";
 
 /* =========================
    THEME COLOR
@@ -232,9 +235,10 @@ export default function Register() {
   const handleBack = () => setActiveStep((prev) => prev - 1);
 
   const highlights = [
-    "Unlimited access to 30 mock exams.",
+    "Free previous year question (PYQ) practice",
+    "Unlimited attempts on 30 mock exams with the mock exam plan",
     "Detailed performance analytics",
-    "Progress tracking and certificates",
+    "Progress tracking ",
     "24/7 availability from any device",
     "Expert-curated question bank",
   ];
@@ -707,11 +711,19 @@ export default function Register() {
                 label={
                   <Typography sx={{ fontSize: 12.5, color: "#444" }}>
                     I agree to the{" "}
-                    <Link href="/terms-of-service" target="_blank" style={{ color: PRIMARY, fontWeight: 600 }}>
+                    <Link
+                      href="/terms-of-service"
+                      target="_blank"
+                      style={{ color: PRIMARY, fontWeight: 600 }}
+                    >
                       Terms of Service
                     </Link>{" "}
                     and{" "}
-                    <Link href="/privacy-policy" target="_blank" style={{ color: PRIMARY, fontWeight: 600 }}>
+                    <Link
+                      href="/privacy-policy"
+                      target="_blank"
+                      style={{ color: PRIMARY, fontWeight: 600 }}
+                    >
                       Privacy Policy
                     </Link>
                   </Typography>
@@ -729,7 +741,8 @@ export default function Register() {
               )}
 
               <Typography sx={{ fontSize: 12, color: "#666" }}>
-                Under 18? Register only with your parent or guardian&apos;s consent.
+                Under 18? Register only with your parent or guardian&apos;s
+                consent.
               </Typography>
 
               {/* Honeypot (hidden from humans) + Cloudflare Turnstile */}
