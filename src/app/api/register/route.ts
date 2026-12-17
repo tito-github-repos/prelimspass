@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { sendWelcomeEmail, sendAdminNewRegistrationEmail } from "@/lib/email"; // use the real path of the file that has sendOtpEmail
+import { getClientIp, verifyTurnstileToken } from "@/lib/turnstile";
+
 
 export async function POST(req: Request) {
   try {
@@ -17,7 +19,30 @@ export async function POST(req: Request) {
       mobile,
       dob,
       gender,
+      turnstileToken,
+      company_url,
     } = body;
+
+    // ---- Honeypot: real users never fill this hidden field ----
+    // Pretend it worked so bots don't learn they were caught. Nothing is saved.
+    if (company_url) {
+      return NextResponse.json(
+        { message: "Registration successful!" },
+        { status: 201 },
+      );
+    }
+
+    // ---- Cloudflare Turnstile: verify BEFORE any database work ----
+    if (
+      !turnstileToken ||
+      typeof turnstileToken !== "string" ||
+      !(await verifyTurnstileToken(turnstileToken, getClientIp(req)))
+    ) {
+      return NextResponse.json(
+        { error: "Verification failed. Please try again." },
+        { status: 403 },
+      );
+    }
 
     // Basic validation
     if (

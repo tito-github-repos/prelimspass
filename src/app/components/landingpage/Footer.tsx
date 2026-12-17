@@ -398,10 +398,14 @@ const Footer: React.FC = () => {
           </Typography>
 
           <Stack direction="row" spacing={3}>
-            {["Privacy Policy", "Terms of Service"].map((item) => (
+            {[
+              { label: "Privacy Policy", href: "/privacy-policy" },
+              { label: "Terms of Service", href: "/terms-of-service" },
+              // { label: "Refund Policy", href: "/terms-of-service#refunds" },
+            ].map((item) => (
               <Link
-                key={item}
-                href={`/${item.toLowerCase().replace(/ /g, "-")}`}
+                key={item.label}
+                href={item.href}
                 underline="none"
                 sx={{
                   fontSize: "0.8rem",
@@ -409,7 +413,7 @@ const Footer: React.FC = () => {
                   "&:hover": { color: COLORS.textSecondary },
                 }}
               >
-                {item}
+                {item.label}
               </Link>
             ))}
           </Stack>

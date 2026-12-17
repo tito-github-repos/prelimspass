@@ -1,6 +1,7 @@
+//src\app\components\landingpage\ForFactsDemos.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
   Dialog,
@@ -141,6 +142,19 @@ export default function ForFactsDemos({ group = "ff" }: { group?: Group }) {
     setActiveVideo(null);
   }
 
+  // Close the demo with the Escape key, even when focus is on the video player.
+  // (Escape while the video is in browser full-screen only exits full-screen.)
+  useEffect(() => {
+    if (!activeVideo) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveVideo(null);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeVideo]);
+
   // Nothing to show for this group (e.g. wRite Right) -> render nothing
   if (visibleDemos.length === 0) return null;
 
@@ -205,6 +219,7 @@ export default function ForFactsDemos({ group = "ff" }: { group?: Group }) {
         fullScreen
         open={Boolean(activeVideo)}
         onClose={closeVideo}
+        aria-labelledby="demo-dialog-title"
         PaperProps={{
           sx: {
             bgcolor: "#080d14",
@@ -234,7 +249,10 @@ export default function ForFactsDemos({ group = "ff" }: { group?: Group }) {
             >
               {group === "rr" ? "WRITE-RIGHT DEMO" : "FOR-FACTS DEMO"}
             </Typography>
-            <Typography sx={{ mt: 0.25, fontSize: "1rem", fontWeight: 700 }}>
+            <Typography
+              id="demo-dialog-title"
+              sx={{ mt: 0.25, fontSize: "1rem", fontWeight: 700 }}
+            >
               {activeVideo?.title}
             </Typography>
           </Box>

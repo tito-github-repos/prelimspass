@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -27,6 +27,8 @@ import {
   TrendingUpOutlined,
   VerifiedUserOutlined,
 } from "@mui/icons-material";
+import { Honeypot, TurnstileHandle, TurnstileWidget } from "@/app/components/Turnstile";
+
 
 /* =========================
    THEME COLOR
@@ -69,6 +71,11 @@ export default function Login() {
   });
   const [loading, setLoading] = useState(false);
 
+  // Cloudflare Turnstile + honeypot
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
+
   const isMobile = useMediaQuery("(max-width:768px)");
   const router = useRouter();
 
@@ -99,6 +106,16 @@ export default function Login() {
   const handleLogin = async () => {
     if (loading) return; // prevent multiple submissions
 
+    // Turnstile must be completed before submitting
+    if (!turnstileToken) {
+      setAlert({
+        open: true,
+        message: "Please complete the verification check.",
+        severity: "warning",
+      });
+      return;
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s timeout
 
@@ -111,7 +128,12 @@ export default function Login() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          turnstileToken,
+          company_url: honeypot,
+        }),
         signal: controller.signal,
       });
 
@@ -181,6 +203,8 @@ export default function Login() {
       }
     } finally {
       clearTimeout(timeoutId);
+      // Turnstile tokens are single-use: get a fresh one for any retry
+      turnstileRef.current?.reset();
       setLoading(false);
     }
   };
@@ -509,11 +533,20 @@ export default function Login() {
               </Link>
             </Box>
 
+            {/* Honeypot (hidden from humans) + Cloudflare Turnstile */}
+            <Honeypot value={honeypot} onChange={setHoneypot} />
+            <Box sx={{ mb: 1.8 }}>
+              <TurnstileWidget
+                ref={turnstileRef}
+                onToken={setTurnstileToken}
+              />
+            </Box>
+
             <Button
               type="submit"
               fullWidth
               variant="contained"
-              disabled={loading}
+              disabled={loading || !turnstileToken}
               sx={{
                 mb: 1.8,
                 py: 1,
