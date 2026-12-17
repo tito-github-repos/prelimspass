@@ -10,6 +10,7 @@ import {
   Container,
   Grid,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
 
@@ -31,6 +32,12 @@ const COLOR_T =
 // Font used in the "Why Aspirants Choose" section
 const W = "var(--website-font)";
 
+// Store links for the mobile apps (opened in a new tab)
+const FOR_FACTS_APP_URL =
+  "https://play.google.com/store/apps/details?id=com.tito.pp_app";
+const WRITE_RIGHT_APP_URL =
+  "https://play.google.com/store/apps/details?id=com.tito.write_right&pcampaignid=web_share";
+
 /* ───────────────────────────── Plan data ───────────────────────────── */
 
 // A separately priced pack shown inside a card (used by For-Facts and wRiteRight)
@@ -42,6 +49,10 @@ type Pack = {
   originalPrice?: string; // struck-through price
   offer?: string; // e.g. "Until Dec 31, 2026"
   href: string;
+  cta: string; // button label
+  external?: boolean; // true = opens an external link (app store) in a new tab
+  hint?: string; // tooltip text shown on the button
+  note?: string; // small helper line shown under the button
 };
 
 type Plan = {
@@ -78,7 +89,9 @@ const plans: Plan[] = [
         price: "₹999",
         originalPrice: "₹9,999",
         offer: "Until Dec 31, 2026",
-        href: "/register?plan=mobile",
+        href: FOR_FACTS_APP_URL,
+        cta: "Get on Google Play",
+        external: true,
       },
       {
         title: "For - Facts Web App",
@@ -91,13 +104,16 @@ const plans: Plan[] = [
         price: "₹999",
         originalPrice: "₹9,999",
         offer: "Until Dec 31, 2026",
-        href: "/register?plan=web",
+        href: "/register",
+        cta: "Register Free",
+        hint: "Registration is free. Explore the features first, then unlock the exams you want when you're ready.",
+        // note: "Free to register · pay only when you unlock",
       },
     ],
     price: "₹999",
     originalPrice: "₹9,999",
     offer: "Until Dec 31, 2026",
-    href: "/register?plan=web",
+    href: "/register",
 
     // Poll icon (same as the products section)
     headerIcon: (
@@ -129,7 +145,9 @@ const plans: Plan[] = [
           "70 GS Mains PYQs with answer script evaluation",
         ],
         price: "₹9,999",
-        href: "/register?plan=mains-pyq",
+        href: WRITE_RIGHT_APP_URL,
+        cta: "Get on Google Play",
+        external: true,
       },
       {
         title: "Mock Tests Pack",
@@ -138,11 +156,13 @@ const plans: Plan[] = [
           "50 GS Mains mock papers with answer script evaluation",
         ],
         price: "₹9,999",
-        href: "/register?plan=mains-mock",
+        href: WRITE_RIGHT_APP_URL,
+        cta: "Get on Google Play",
+        external: true,
       },
     ],
     price: "₹9,999",
-    href: "/register?plan=mains-mock",
+    href: WRITE_RIGHT_APP_URL,
 
     // Edit-document icon + tick badge (same as the products section)
     headerIcon: (
@@ -708,38 +728,66 @@ function PlanCard({ plan }: { plan: Plan }) {
                   )}
                 </Box>
 
-                <Button
-                  className="pp-btn"
-                  component={Link}
-                  href={pack.href}
-                  fullWidth
-                  variant="contained"
-                  endIcon={
-                    <ArrowForwardRoundedIcon
-                      className="pp-arrow"
-                      sx={{ transition: `transform 300ms ${EASE}` }}
-                    />
-                  }
-                  sx={{
-                    background: `linear-gradient(90deg, ${GREEN} 0%, ${GREEN_DARK} 100%)`,
-                    color: "#fff",
-                    fontWeight: 700,
-                    fontSize: "0.95rem",
-                    textTransform: "none",
-                    borderRadius: "12px",
-                    py: 1,
-                    boxShadow: "none",
-                    transition: `${COLOR_T}, transform 300ms ${EASE}`,
-                    "&:hover": {
-                      boxShadow: "none",
-                      transform: "translateY(-2px)",
-                    },
-                    "&:hover .pp-arrow": { transform: "translateX(6px)" },
-                    "&:active": { transform: "translateY(0) scale(0.99)" },
-                  }}
+                {/* describeChild keeps the button's own text as its accessible name */}
+                <Tooltip
+                  title={pack.hint ?? ""}
+                  describeChild
+                  arrow
+                  placement="top"
+                  enterTouchDelay={0}
+                  leaveTouchDelay={4000}
                 >
-                  Get Started
-                </Button>
+                  <Button
+                    className="pp-btn"
+                    component={Link}
+                    href={pack.href}
+                    target={pack.external ? "_blank" : undefined}
+                    rel={pack.external ? "noopener noreferrer" : undefined}
+                    fullWidth
+                    variant="contained"
+                    endIcon={
+                      <ArrowForwardRoundedIcon
+                        className="pp-arrow"
+                        sx={{ transition: `transform 300ms ${EASE}` }}
+                      />
+                    }
+                    sx={{
+                      background: `linear-gradient(90deg, ${GREEN} 0%, ${GREEN_DARK} 100%)`,
+                      color: "#fff",
+                      fontWeight: 700,
+                      fontSize: "0.95rem",
+                      textTransform: "none",
+                      borderRadius: "12px",
+                      py: 1,
+                      boxShadow: "none",
+                      transition: `${COLOR_T}, transform 300ms ${EASE}`,
+                      "&:hover": {
+                        boxShadow: "none",
+                        transform: "translateY(-2px)",
+                      },
+                      "&:hover .pp-arrow": { transform: "translateX(6px)" },
+                      "&:active": { transform: "translateY(0) scale(0.99)" },
+                    }}
+                  >
+                    {pack.cta}
+                  </Button>
+                </Tooltip>
+
+                {pack.note && (
+                  <Typography
+                    className="pp-text"
+                    sx={{
+                      mt: 0.75,
+                      textAlign: "center",
+                      color: "#6b7280",
+                      fontSize: "0.72rem",
+                      lineHeight: 1.3,
+                      transition: COLOR_T,
+                    }}
+                  >
+                    {pack.note}
+                  </Typography>
+                )}
               </Box>
             ))}
           </Box>

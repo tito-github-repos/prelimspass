@@ -1,3 +1,4 @@
+//src\app\student-pages\layout.tsx
 "use client";
 
 import StudentLayout from "@/app/components/student_layout";

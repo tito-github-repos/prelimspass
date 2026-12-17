@@ -4,11 +4,34 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/db";
 import { syncPyqAssignmentsForStudent } from "@/lib/Pyqassignmentsync";
+import { getClientIp, verifyTurnstileToken } from "@/lib/turnstile";
+
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { email, password } = body;
+    const { email, password, turnstileToken, company_url } = body;
+
+    // ---- Honeypot: real users never fill this hidden field ----
+    // Respond exactly like a failed login so bots learn nothing.
+    if (company_url) {
+      return NextResponse.json(
+        { error: "Invalid email or password" },
+        { status: 401 }
+      );
+    }
+
+    // ---- Cloudflare Turnstile: verify BEFORE any database work ----
+    if (
+      !turnstileToken ||
+      typeof turnstileToken !== "string" ||
+      !(await verifyTurnstileToken(turnstileToken, getClientIp(req)))
+    ) {
+      return NextResponse.json(
+        { error: "Verification failed. Please try again." },
+        { status: 403 }
+      );
+    }
 
     if (!email || !password) {
       return NextResponse.json(

@@ -530,8 +530,8 @@ export default function PricingPage() {
                           >
                             For-Facts Mobile App users
                           </Box>{" "}
-                          who use the app for 7 days. Achievers receive these additional benefits from
-                          PP.
+                          who use the app for 7 days. Achievers receive these
+                          additional benefits from PP.
                         </Typography>
 
                         {/* SS-7: single container with all three rewards */}
@@ -1293,6 +1293,10 @@ export default function PricingPage() {
                 {/* CTA Button */}
                 <Box>
                   <Button
+                    component="a"
+                    href="https://www.2212.co.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     endIcon={<ArrowForwardRoundedIcon />}
                     sx={{
                       px: { xs: 3, md: 4 },

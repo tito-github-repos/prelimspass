@@ -1,3 +1,4 @@
+//src\app\(marketing)\layout.tsx
 import FloatingPyqButton from "../components/landingpage/FloatingPyqButton";
 import Footer from "../components/landingpage/Footer";
 import Header from "../components/landingpage/Header";
