@@ -10,7 +10,8 @@ import ForFactsDemos from "./ForFactsDemos";
 const REGISTER_WEB_URL = "/register";
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.tito.pp_app";
-const REGISTER_WRITE_RIGHT_URL = "/";
+const REGISTER_WRITE_RIGHT_URL =
+  "https://play.google.com/store/apps/details?id=com.tito.write_right&pcampaignid=web_share";
 
 const REGISTER_PROMPT = "Click here to register";
 
@@ -355,6 +356,7 @@ const products = [
         label: "Write-Right Mobile App",
         href: REGISTER_WRITE_RIGHT_URL,
         kind: "mobile" as const,
+        external: true,
       },
     ],
   },
@@ -895,9 +897,10 @@ export default function HomepageSections() {
                         {p.sub}
                       </Typography>
                     </Box>
-                    <ForFactsDemos group={p.title === "For-Facts Apps" ? "ff" : "rr"} />
+                    <ForFactsDemos
+                      group={p.title === "For-Facts Apps" ? "ff" : "rr"}
+                    />
                   </Box>
-                   
                 </Box>
 
                 {/* Body */}
@@ -1041,7 +1044,9 @@ export default function HomepageSections() {
                       mb: 1.2,
                     }}
                   >
-                    <Box sx={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
+                    <Box
+                      sx={{ flex: 1, height: "1px", background: "#e5e7eb" }}
+                    />
                     <Typography
                       sx={{
                         fontSize: "0.74rem",
@@ -1054,7 +1059,9 @@ export default function HomepageSections() {
                     >
                       {p.prompt}
                     </Typography>
-                    <Box sx={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
+                    <Box
+                      sx={{ flex: 1, height: "1px", background: "#e5e7eb" }}
+                    />
                   </Box>
 
                   {/* Register buttons: same style, same height in both cards.

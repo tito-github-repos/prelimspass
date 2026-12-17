@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -25,6 +25,8 @@ import {
 } from "@mui/material";
 import { Visibility, VisibilityOff, CheckCircle } from "@mui/icons-material";
 import * as yup from "yup";
+import { Honeypot, TurnstileHandle, TurnstileWidget } from "../components/Turnstile";
+
 
 /* =========================
    THEME COLOR
@@ -118,6 +120,11 @@ export default function Register() {
   });
   const [loading, setLoading] = useState(false);
 
+  // Cloudflare Turnstile + honeypot
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
+
   const handleChange = async (field: string, value: any) => {
     // Update form data
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -138,12 +145,26 @@ export default function Register() {
   const handleSubmit = async () => {
     if (loading) return; // prevent multiple submissions
 
+    // Turnstile must be completed before submitting
+    if (!turnstileToken) {
+      setAlert({
+        open: true,
+        message: "Please complete the verification check.",
+        severity: "warning",
+      });
+      return;
+    }
+
     try {
       setLoading(true);
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          turnstileToken,
+          company_url: honeypot,
+        }),
       });
 
       const data = await res.json();
@@ -180,6 +201,8 @@ export default function Register() {
       });
       console.log(error.message);
     } finally {
+      // Turnstile tokens are single-use: get a fresh one for any retry
+      turnstileRef.current?.reset();
       setLoading(false);
     }
   };
@@ -684,11 +707,11 @@ export default function Register() {
                 label={
                   <Typography sx={{ fontSize: 12.5, color: "#444" }}>
                     I agree to the{" "}
-                    <Link href="#" style={{ color: PRIMARY, fontWeight: 600 }}>
+                    <Link href="/terms-of-service" target="_blank" style={{ color: PRIMARY, fontWeight: 600 }}>
                       Terms of Service
                     </Link>{" "}
                     and{" "}
-                    <Link href="#" style={{ color: PRIMARY, fontWeight: 600 }}>
+                    <Link href="/privacy-policy" target="_blank" style={{ color: PRIMARY, fontWeight: 600 }}>
                       Privacy Policy
                     </Link>
                   </Typography>
@@ -704,6 +727,19 @@ export default function Register() {
                   {errors.agree}
                 </Typography>
               )}
+
+              <Typography sx={{ fontSize: 12, color: "#666" }}>
+                Under 18? Register only with your parent or guardian&apos;s consent.
+              </Typography>
+
+              {/* Honeypot (hidden from humans) + Cloudflare Turnstile */}
+              <Honeypot value={honeypot} onChange={setHoneypot} />
+              <Box sx={{ mt: 1.5 }}>
+                <TurnstileWidget
+                  ref={turnstileRef}
+                  onToken={setTurnstileToken}
+                />
+              </Box>
             </Box>
           )}
 
@@ -738,7 +774,9 @@ export default function Register() {
             <Button
               variant="contained"
               onClick={handleNext}
-              disabled={loading}
+              disabled={
+                loading || (activeStep === steps.length - 1 && !turnstileToken)
+              }
               sx={{
                 borderRadius: 1.5,
                 fontSize: 13,

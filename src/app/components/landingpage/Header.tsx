@@ -1,3 +1,4 @@
+//src\app\components\landingpage\Header.tsx
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -107,6 +108,7 @@ const DesktopNavItem: React.FC<DesktopNavItemProps> = ({ item, isActive }) => {
     <Box sx={{ position: "relative" }}>
       <Link
         href={item.href}
+        aria-current={isActive ? "page" : undefined}
         style={{
           textDecoration: "none",
         }}
@@ -175,6 +177,7 @@ const MobileDrawer: React.FC<MobileDrawerProps> = ({
       open={open}
       onClose={onClose}
       PaperProps={{
+        id: "mobile-drawer",
         sx: {
           width: "min(320px, 85vw)",
           background: "#fff",
@@ -198,6 +201,7 @@ const MobileDrawer: React.FC<MobileDrawerProps> = ({
 
         <IconButton
           onClick={onClose}
+          aria-label="Close menu"
           size="small"
           sx={{
             color: "#374151",
@@ -215,7 +219,11 @@ const MobileDrawer: React.FC<MobileDrawerProps> = ({
       </Box>
 
       {/* Mobile Nav */}
-      <List sx={{ px: 1.5, pt: 1.5 }}>
+      <List
+        component="nav"
+        aria-label="Mobile navigation"
+        sx={{ px: 1.5, pt: 1.5 }}
+      >
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.href;
 
@@ -225,6 +233,7 @@ const MobileDrawer: React.FC<MobileDrawerProps> = ({
                 component={Link}
                 href={item.href}
                 onClick={onClose}
+                aria-current={isActive ? "page" : undefined}
                 sx={{
                   borderRadius: "12px",
                   px: 2,
@@ -367,6 +376,8 @@ const Header: React.FC = () => {
             {/* Desktop Navigation */}
             {!isMobile && (
               <Stack
+                component="nav"
+                aria-label="Main navigation"
                 direction="row"
                 alignItems="center"
                 spacing={1}
@@ -421,6 +432,9 @@ const Header: React.FC = () => {
             {isMobile && (
               <IconButton
                 onClick={handleDrawerToggle}
+                aria-label={drawerOpen ? "Close menu" : "Open menu"}
+                aria-expanded={drawerOpen}
+                aria-controls="mobile-drawer"
                 size="medium"
                 sx={{
                   color: "#374151",
